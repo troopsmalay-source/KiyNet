@@ -27,7 +27,14 @@
         <span class="topbar-divider topbar-profile-divider"></span>
         <div class="dropdown">
             <button class="profile-button" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="avatar">{{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}</span>
+                @php $me = auth()->user(); @endphp
+                <span class="avatar">
+                    @if ($me?->photo_url)
+                        <img src="{{ $me->photo_url }}" alt="{{ $me->name }}">
+                    @else
+                        {{ strtoupper(substr($me->name ?? 'A', 0, 1)) }}
+                    @endif
+                </span>
                 <span class="profile-copy">
                     <span class="profile-name">{{ auth()->user()->name ?? 'Administrator' }}</span>
                     <span class="profile-role">{{ auth()->user()->role?->label ?? 'Administrator' }}</span>

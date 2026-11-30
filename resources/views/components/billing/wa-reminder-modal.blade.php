@@ -2,70 +2,83 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-whatsapp me-2 text-success"></i>Kirim Pengingat WhatsApp Massal</h5>
+                <div class="customer-form-header-card">
+                    <h5 class="modal-title">Kirim Pengingat WhatsApp Massal</h5>
+                    <p class="mb-0 text-muted" style="font-size:11px">Kirim pengingat tagihan via WhatsApp ke pelanggan belum lunas.</p>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted small">Pilih preset templat, centang pelanggan tujuan, lalu kirim pengingat satu-per-satu dengan progres per pelanggan.</p>
-
-                <div class="mb-3">\n                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="waCheckAll" checked>
-                        <label class="form-check-label fw-semibold" for="waCheckAll">Pilih semua pelanggan</label>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Preset Template</label>
-                    <select class="form-select" id="waTemplateSelect">
-                        <option value="h3">Pengingat H-3 (ramah: rekening + QRIS)</option>
-                        <option value="hari_h">Hari-H Jatuh Tempo (batas akhir pembayaran)</option>
-                        <option value="overdue">Overdue (risiko auto-isolir MikroTik)</option>
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label d-flex justify-content-between">
-                        <span>Pratinjau Pesan (variabel: {nama} {no_invoice} {total_tagihan} {jatuh_tempo} {link_pembayaran})</span>
-                        <span class="text-muted">Pilih pelanggan untuk preview</span>
-                    </label>
-                    <select class="form-select mb-2" id="waSelectInvoice">
-                        <option value="">- Pilih invoice untuk preview -</option>
-                        @foreach ($invoices->filter(fn ($r) => in_array($r['status'], ['unpaid', 'overdue', 'pending'], true)) as $inv)
-                            <option value="{{ $inv['no_invoice'] }}" data-nama="{{ $inv['nama'] }}" data-jatuh="{{ $inv['tanggal_jatuh_tempo'] }}" data-total="{{ $inv['total'] }}">{{ $inv['no_invoice'] }} - {{ $inv['nama'] }}</option>
+                @if ($errors->any())
+                    <div class="alert alert-danger py-2" style="font-size:11px">
+                        @foreach ($errors->all() as $error)
+                            <div>{{ $error }}</div>
                         @endforeach
-                    </select>
-                    <textarea class="bill-wa-preview" id="waPreview" readonly placeholder="Preview pesan akan tampil di sini..."></textarea>
-                </div>
+                    </div>
+                @endif
+                <div class="customer-form-fields-card">
+                    <p class="text-muted small">Pilih preset templat, centang pelanggan tujuan, lalu kirim pengingat satu-per-satu dengan progres per pelanggan.</p>
 
-                <div class="progress mb-2 d-none" id="waProgressWrap" role="progressbar" aria-label="Progres pengiriman">
-                    <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" id="waProgressBar" style="width: 0%"></div>
-                </div>
-                <p class="small text-muted d-none mb-2" id="waProgressText"></p>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="waCheckAll" checked>
+                            <label class="form-check-label fw-semibold" for="waCheckAll">Pilih semua pelanggan</label>
+                        </div>
+                    </div>
 
-                <div class="bill-pre">
-                    <strong class="d-block mb-2">Pelanggan yang akan dikirimi (unpaid + overdue)</strong>
-                    <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
-                        <table class="table table-sm mb-0">
-                            <thead><tr><th></th><th>Invoice</th><th>Pelanggan</th><th class="text-end">Total</th><th>Status</th><th class="text-center">Kirim</th></tr></thead>
-                            <tbody id="waRecipientBody">
-                                @foreach ($invoices->filter(fn ($r) => in_array($r['status'], ['unpaid', 'overdue'], true)) as $inv)
-                                    <tr data-invoice="{{ $inv['no_invoice'] }}">
-                                        <td>
-                                            <input class="form-check-input wa-recipient" type="checkbox"
-                                                value="{{ $inv['no_invoice'] }}"
-                                                data-nama="{{ $inv['nama'] }}"
-                                                data-jatuh="{{ $inv['tanggal_jatuh_tempo'] }}"
-                                                data-total="{{ $inv['total'] }}" checked>
-                                        </td>
-                                        <td class="font-monospace small">{{ $inv['no_invoice'] }}</td>
-                                        <td>{{ $inv['nama'] }}</td>
-                                        <td class="text-end">Rp {{ number_format($inv['total'], 0, ',', '.') }}</td>
-                                        <td><span class="bill-badge bill-badge--{{ $inv['status'] }}">{{ $inv['status'] }}</span></td>
-                                        <td class="text-center wa-status"><span class="text-muted">–</span></td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                    <div class="mb-3">
+                        <label class="form-label" for="waTemplateSelect">Preset Template</label>
+                        <select class="form-select" id="waTemplateSelect">
+                            <option value="h3">Pengingat H-3 (ramah: rekening + QRIS)</option>
+                            <option value="hari_h">Hari-H Jatuh Tempo (batas akhir pembayaran)</option>
+                            <option value="overdue">Overdue (risiko auto-isolir MikroTik)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label d-flex justify-content-between" for="waSelectInvoice">
+                            <span>Pratinjau Pesan (variabel: {nama} {no_invoice} {total_tagihan} {jatuh_tempo} {link_pembayaran})</span>
+                            <span class="text-muted">Pilih pelanggan untuk preview</span>
+                        </label>
+                        <select class="form-select mb-2" id="waSelectInvoice">
+                            <option value="">- Pilih invoice untuk preview -</option>
+                            @foreach ($invoices->filter(fn ($r) => in_array($r['status'], ['unpaid', 'overdue', 'pending'], true)) as $inv)
+                                <option value="{{ $inv['no_invoice'] }}" data-nama="{{ $inv['nama'] }}" data-jatuh="{{ $inv['tanggal_jatuh_tempo'] }}" data-total="{{ $inv['total'] }}">{{ $inv['no_invoice'] }} - {{ $inv['nama'] }}</option>
+                            @endforeach
+                        </select>
+                        <textarea class="bill-wa-preview" id="waPreview" readonly placeholder="Preview pesan akan tampil di sini..."></textarea>
+                    </div>
+
+                    <div class="progress mb-2 d-none" id="waProgressWrap" role="progressbar" aria-label="Progres pengiriman">
+                        <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" id="waProgressBar" style="width: 0%"></div>
+                    </div>
+                    <p class="small text-muted d-none mb-2" id="waProgressText"></p>
+
+                    <div class="bill-pre">
+                        <strong class="d-block mb-2">Pelanggan yang akan dikirimi (unpaid + overdue)</strong>
+                        <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th></th><th>Invoice</th><th>Pelanggan</th><th class="text-end">Total</th><th>Status</th><th class="text-center">Kirim</th></tr></thead>
+                                <tbody id="waRecipientBody">
+                                    @foreach ($invoices->filter(fn ($r) => in_array($r['status'], ['unpaid', 'overdue'], true)) as $inv)
+                                        <tr data-invoice="{{ $inv['no_invoice'] }}">
+                                            <td>
+                                                <input class="form-check-input wa-recipient" type="checkbox"
+                                                    value="{{ $inv['no_invoice'] }}"
+                                                    data-nama="{{ $inv['nama'] }}"
+                                                    data-jatuh="{{ $inv['tanggal_jatuh_tempo'] }}"
+                                                    data-total="{{ $inv['total'] }}" checked>
+                                            </td>
+                                            <td class="font-monospace small">{{ $inv['no_invoice'] }}</td>
+                                            <td>{{ $inv['nama'] }}</td>
+                                            <td class="text-end">Rp {{ number_format($inv['total'], 0, ',', '.') }}</td>
+                                            <td><span class="bill-badge bill-badge--{{ $inv['status'] }}">{{ $inv['status'] }}</span></td>
+                                            <td class="text-center wa-status"><span class="text-muted">–</span></td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>

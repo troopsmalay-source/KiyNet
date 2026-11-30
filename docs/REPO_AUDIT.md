@@ -23,7 +23,7 @@ tagihan, pembayaran) sudah ada tapi masih campuran DB-backed dan mock JSON/sessi
 | DB driver | `pgsql` (PDO), PostgreSQL 18.6 |
 | Test baseline | **104 passed (566 assertions), exit 0** (`php artisan test`) |
 | Frontend build | Vite + Tailwind (belum dijalankan ulang saat audit ini) |
-| Dev server | `php artisan serve --host=127.0.0.1 --port=8080` |
+| Dev server | `php artisan serve --host=127.0.0.1 --port=8000` |
 
 ## 3. Inventaris migration (aktual)
 

@@ -6,6 +6,7 @@ use App\Contracts\WhatsAppGateway;
 use App\Models\User;
 use App\Services\WhatsApp\FakeWhatsAppGateway;
 use App\Support\PermissionCatalog;
+use App\Support\Rbac;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,9 +25,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // PermissionCatalog backs ability checks such as Gate::authorize('customer.view').
-        // Returning null lets model Policies decide for abilities not in the catalog.
+        // RBAC catalog backs Gate::authorize('customer.view'). Returning null
+        // lets model Policies decide for abilities not in the catalog.
         Gate::before(function (User $user, string $ability): ?bool {
+            if (Rbac::allows($user->role?->name, $ability)) {
+                return true;
+            }
+
             return PermissionCatalog::allows($user->role?->name, $ability) ? true : null;
         });
 

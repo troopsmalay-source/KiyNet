@@ -22,7 +22,7 @@ class UpdatePartnerRequest extends FormRequest
             'no_hp' => ['nullable', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:255'],
             'alamat' => ['nullable', 'string'],
-            'status' => ['sometimes', 'required', 'in:aktif,nonaktif'],
+            'status' => ['sometimes', 'required', 'in:pending,aktif,suspended,nonaktif'],
         ];
     }
 }

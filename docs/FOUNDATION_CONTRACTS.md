@@ -16,7 +16,7 @@ versioned proposal reviewed by both agents.
 | NetworkAccessGateway | 1.0 | A defines / B implements | Implemented by B |
 | NetworkAnalyticsReader | 1.0 | A defines / B implements | Implemented by B |
 | NetworkOutbox | 1.0 | A baseline / B consumes | Existing migration |
-| OpenAPI baseline | 1.0 | A | Draft (see §7) |
+| OpenAPI baseline | 1.1 | A | Aligned with implemented paths (see §7) |
 
 ## 1. Tenant key naming
 
@@ -108,13 +108,15 @@ Interfaces and DTOs already implemented by Agent B, frozen as-is:
 ## 7. OpenAPI baseline
 
 - Baseline document: `dok/03_Agent_Implementation_Pack/contracts/openapi.yaml`
-  (OpenAPI 3.1.0), covering Identity, Partners, Customers, Catalog,
-  Subscriptions, Billing, Payments, Public Invoice, Network, Tax, Webhooks.
-- Known deltas to reconcile before G1 sign-off: the baseline declares
-  `SanctumBearer`, while this branch runs session auth (§2); the implemented
-  paths currently exist only for `/me` plus Agent B's network routes.
-- Network paths are added by Agent B through reviewed PRs against the same
-  document.
+  (OpenAPI 3.1.0), covering Identity, Partners, Partner staff, wholesale
+  contracts, Customers, Catalog, Subscriptions, Billing, Payments, Public
+  Invoice, Tax, Reports, Integrations, Network and Webhooks.
+- Auth delta resolved: the security scheme is now `SessionCookie` (with
+  `SanctumBearer` retained and documented as deferred), matching §2 and the
+  code actually shipped.
+- Every implemented business route is documented; drift is prevented by
+  `tests/Feature/Api/OpenApiCoverageTest.php`. Network paths remain Agent B's
+  to add through reviewed PRs against the same document.
 
 ## 8. Phase 1 verification
 

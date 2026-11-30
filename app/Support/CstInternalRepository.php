@@ -214,11 +214,11 @@ class CstInternalRepository
     private function paketDefaults(string $paket): array
     {
         return match ($paket) {
-            'KiNet Home 10' => ['bandwidth' => '10 Mbps / 3 Mbps', 'profile' => 'home-10m', 'rate_limit' => '10M/3M'],
-            'KiNet Home 30' => ['bandwidth' => '30 Mbps / 10 Mbps', 'profile' => 'home-30m', 'rate_limit' => '30M/10M'],
-            'KiNet Bisnis 30' => ['bandwidth' => '30 Mbps / 15 Mbps', 'profile' => 'biz-30m', 'rate_limit' => '30M/15M'],
-            'KiNet Bisnis 50' => ['bandwidth' => '50 Mbps / 25 Mbps', 'profile' => 'biz-50m', 'rate_limit' => '50M/25M'],
-            'KiNet Bisnis 100' => ['bandwidth' => '100 Mbps / 50 Mbps', 'profile' => 'biz-100m', 'rate_limit' => '100M/50M'],
+            'KiyNet Home 10' => ['bandwidth' => '10 Mbps / 3 Mbps', 'profile' => 'home-10m', 'rate_limit' => '10M/3M'],
+            'KiyNet Home 30' => ['bandwidth' => '30 Mbps / 10 Mbps', 'profile' => 'home-30m', 'rate_limit' => '30M/10M'],
+            'KiyNet Bisnis 30' => ['bandwidth' => '30 Mbps / 15 Mbps', 'profile' => 'biz-30m', 'rate_limit' => '30M/15M'],
+            'KiyNet Bisnis 50' => ['bandwidth' => '50 Mbps / 25 Mbps', 'profile' => 'biz-50m', 'rate_limit' => '50M/25M'],
+            'KiyNet Bisnis 100' => ['bandwidth' => '100 Mbps / 50 Mbps', 'profile' => 'biz-100m', 'rate_limit' => '100M/50M'],
             default => ['bandwidth' => '20 Mbps / 5 Mbps', 'profile' => 'home-20m', 'rate_limit' => '20M/5M'],
         };
     }

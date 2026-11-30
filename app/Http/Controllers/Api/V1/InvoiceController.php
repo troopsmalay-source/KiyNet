@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Billing\Services\InvoiceAccessTokenService;
+use App\Domain\Billing\Services\InvoiceDocumentService;
 use App\Domain\Billing\Services\InvoiceGenerator;
 use App\Http\Controllers\Controller;
 use App\Models\InvoiceAccessToken;
@@ -24,6 +25,7 @@ class InvoiceController extends Controller
         private readonly InvoiceGenerator $generator,
         private readonly InvoiceAccessTokenService $tokens,
         private readonly AuditLogger $audit,
+        private readonly InvoiceDocumentService $documents,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -115,6 +117,8 @@ class InvoiceController extends Controller
                 'voided_at' => now(),
                 'void_reason' => $data['reason'],
             ]);
+
+            $this->documents->void($model);
 
             $this->audit->log($request->user(), 'invoice.void', 'billing', 'Invoice voided', [
                 'invoice_id' => $model->id,

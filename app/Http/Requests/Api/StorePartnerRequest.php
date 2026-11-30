@@ -22,7 +22,7 @@ class StorePartnerRequest extends FormRequest
             'no_hp' => ['nullable', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:255'],
             'alamat' => ['nullable', 'string'],
-            'status' => ['required', 'in:aktif,nonaktif'],
+            'status' => ['required', 'in:pending,aktif,suspended,nonaktif'],
         ];
     }
 }

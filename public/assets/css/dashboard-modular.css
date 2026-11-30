@@ -1,7 +1,7 @@
 .dashboard-modular {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 5px;
     padding-bottom: 8px;
 }
 
@@ -84,6 +84,90 @@
 }
 
 .dash-link:hover { color: #1d4ed8; }
+
+/* Section panel (kartu pembungkus section) */
+.dash-panel {
+    padding: 16px 18px 18px;
+    border: 1px solid var(--dash-border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgb(15 23 42 / 4%);
+}
+
+.dash-panel .dash-stat { box-shadow: none; }
+
+.dash-panel .dash-card {
+    margin-top: 5px;
+    box-shadow: none;
+}
+
+.dash-panel > .dash-section-head { margin-bottom: 5px; }
+.dash-panel > .dash-metric-grid { margin-top: 5px; }
+.dash-panel .dash-card .dash-router-table { margin-top: 0; }
+
+/* Tab menu dalam kartu */
+.dash-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.dash-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #64748b;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+
+.dash-tab .bi { font-size: 13px; }
+
+.dash-tab:hover { color: #1d4ed8; background: #f8fafc; }
+
+.dash-tab.is-active {
+    color: #1d4ed8;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.dash-tab:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+}
+
+/* Aksen warna berbeda per tab jaringan: garis kiri + teks */
+.dash-tab--widget   { border-left: 4px solid #0ea5e9; }
+.dash-tab--operator { border-left: 4px solid #8b5cf6; }
+.dash-tab--routers  { border-left: 4px solid #f59e0b; }
+.dash-tab--partner  { border-left: 4px solid #10b981; }
+
+.dash-tab--widget:hover   { color: #0284c7; }
+.dash-tab--operator:hover { color: #7c3aed; }
+.dash-tab--routers:hover  { color: #d97706; }
+.dash-tab--partner:hover  { color: #059669; }
+
+.dash-tab--widget.is-active   { color: #0284c7; background: #f0f9ff; border-color: #bae6fd; }
+.dash-tab--operator.is-active { color: #7c3aed; background: #f5f3ff; border-color: #ddd6fe; }
+.dash-tab--routers.is-active  { color: #d97706; background: #fffbeb; border-color: #fde68a; }
+.dash-tab--partner.is-active  { color: #059669; background: #ecfdf5; border-color: #a7f3d0; }
+
+.dash-tab-pane { display: none; }
+.dash-tab-pane.is-active { display: block; }
+
+/* Label tab sudah mewakili judul section */
+.dash-tab-pane .dash-section-head h2 { display: none; }
 
 /* Stat grids */
 .dash-stat-grid {
@@ -199,7 +283,15 @@
     box-shadow: 0 2px 8px rgb(15 23 42 / 3%);
 }
 
-.dash-chart-card { padding: 16px 18px 12px; }
+.dash-chart-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 16px 18px 12px;
+}
+
+.dash-chart-card .dash-chart-wrap { margin-top: 0; }
+.dash-chart-card .dash-note { margin: 0; }
 
 .dash-card-head {
     display: flex;
@@ -316,10 +408,30 @@
 .dash-metric.is-info span .bi { color: #2563eb; }
 
 /* Router table */
-.dash-router-table {
-    min-width: 880px;
-    margin-top: 12px;
+.dash-panel .dash-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 14px 16px;
+    overflow: hidden;
 }
+
+.dash-router-table {
+    /* 880px lama: membuat tabel 43px lebih lebar dari kartu di viewport 1200px */
+    min-width: 760px;
+    margin-top: 0;
+}
+
+.dash-panel .dash-router-table thead th:first-child,
+.dash-panel .dash-router-table tbody td:first-child { padding-left: 0; }
+
+.dash-panel .dash-router-table thead th:last-child,
+.dash-panel .dash-router-table tbody td:last-child { padding-right: 0; }
+
+/* kolom STATUS rata kanan supaya padanan padding kanan seragam */
+.dash-panel .dash-router-table thead th:last-child,
+.dash-panel .dash-router-table tbody td:last-child { text-align: right; }
+.dash-panel .dash-router-table tbody td:last-child .dash-badge { margin-left: auto; }
 
 .dash-router-table thead th {
     padding: 10px 14px;
@@ -438,6 +550,8 @@
     padding: 4px 0 0;
 }
 
+.dash-feed-card .dash-note { margin-top: 5px; }
+
 .dash-feed {
     margin: 0;
     padding: 0;
@@ -522,7 +636,21 @@
 }
 
 @media (max-width: 700px) {
-    .dashboard-modular { gap: 16px; }
+    .dashboard-modular { gap: 5px; }
+
+    .dash-panel { padding: 14px 13px 15px; }
+
+    .dash-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+        scrollbar-width: none;
+    }
+
+    .dash-tabs::-webkit-scrollbar { display: none; }
+
+    .dash-tab { padding: 8px 12px; font-size: 11.5px; }
 
     .dash-intro {
         align-items: flex-start;
@@ -574,6 +702,16 @@
     border-color: #334155;
     background: #1e293b;
 }
+
+:root[data-theme="dark"] .dash-panel {
+    border-color: #334155;
+    background: #1e293b;
+}
+
+:root[data-theme="dark"] .dash-tabs { border-color: #334155; }
+:root[data-theme="dark"] .dash-tab { color: #a7b4c6; }
+:root[data-theme="dark"] .dash-tab:hover { color: #93c5fd; background: #26364d; }
+:root[data-theme="dark"] .dash-tab.is-active { color: #93c5fd; background: rgb(37 99 235 / 18%); border-color: rgb(96 165 250 / 35%); }
 
 :root[data-theme="dark"] .dash-intro h2,
 :root[data-theme="dark"] .dash-section-head h2,

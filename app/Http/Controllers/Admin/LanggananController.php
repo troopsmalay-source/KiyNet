@@ -56,6 +56,14 @@ class LanggananController extends Controller
                     'tanggal_jatuh_tempo' => $langganan->tanggal_jatuh_tempo?->format('Y-m-d'),
                     'harga_snapshot' => $langganan->harga_snapshot,
                     'status' => $langganan->status,
+                    'pppoe_username' => $langganan->pppoe_username,
+                    'ip_static' => $langganan->ip_static,
+                    'profile_router' => $langganan->profile_router,
+                    'masa_tenggang_hari' => $langganan->masa_tenggang_hari,
+                    'tanggal_berakhir' => $langganan->tanggal_berakhir?->format('Y-m-d'),
+                    'pelanggan_id' => $langganan->pelanggan_id,
+                    'paket_internet_id' => $langganan->paket_internet_id,
+                    'update_url' => route('admin.langganan.update', $langganan->id),
                     'edit_url' => route('admin.langganan.edit', $langganan->id),
                 ],
                 'langganan.created_at',
@@ -71,7 +79,33 @@ class LanggananController extends Controller
                 'waiting' => (clone $summaryQuery)->where('status', 'menunggu')->count(),
                 'paused' => (clone $summaryQuery)->where('status', 'ditangguhkan')->count(),
             ],
+            ...$this->formOptions(),
         ]);
+    }
+
+    /** Hapus beberapa langganan sekaligus dari checkbox tabel. */
+    public function bulkDelete(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $query = Langganan::query()->whereIn('id', $data['ids']);
+
+        if (auth()->user()->hasRole('mitra')) {
+            $query->where('pelanggan_id', Pelanggan::where('mitra_id', auth()->user()->mitra_id ?? 0)->select('id'));
+        }
+
+        $count = $query->count();
+
+        if ($count === 0) {
+            return back()->withErrors(['ids' => 'Tidak ada langganan yang bisa dihapus.']);
+        }
+
+        $query->delete();
+
+        return back()->with('success', $count.' langganan berhasil dihapus.');
     }
 
     public function create(): View
@@ -155,12 +189,18 @@ class LanggananController extends Controller
 
         $langganan->update($data);
 
-        if ($langganan->status === 'aktif' && $oldStatus !== 'aktif') {
-            $sync->activate($langganan);
-        } elseif ($langganan->status === 'aktif' && $oldStatus === 'aktif' && (int) $langganan->paket_internet_id !== $oldPackage) {
-            $sync->changePackage($langganan);
-        } elseif ($langganan->status === 'ditangguhkan') {
-            $sync->suspend($langganan);
+        // Sinkronisasi jaringan best-effort: kegagalan (mis. NAS belum diatur)
+        // tidak boleh menggagalkan penyimpanan data langganan.
+        try {
+            if ($langganan->status === 'aktif' && $oldStatus !== 'aktif') {
+                $sync->activate($langganan);
+            } elseif ($langganan->status === 'aktif' && $oldStatus === 'aktif' && (int) $langganan->paket_internet_id !== $oldPackage) {
+                $sync->changePackage($langganan);
+            } elseif ($langganan->status === 'ditangguhkan') {
+                $sync->suspend($langganan);
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         return redirect()->route('admin.langganan.index')->with('success', 'Data langganan diperbarui.');

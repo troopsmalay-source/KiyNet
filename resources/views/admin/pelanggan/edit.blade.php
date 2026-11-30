@@ -35,8 +35,8 @@
             <div class="col-md-6">
                 <label class="form-label" for="status">Status</label>
                 <select id="status" class="form-select" name="status">
-                    @foreach (['calon', 'aktif', 'isolir', 'nonaktif'] as $s)
-                        <option value="{{ $s }}" @selected(old('status', $pelanggan->status) === $s)>{{ ucfirst($s) }}</option>
+                    @foreach (\App\Models\Pelanggan::STATUS as $s)
+                        <option value="{{ $s }}" @selected(old('status', $pelanggan->status) === $s)>{{ ucwords(str_replace('_', ' ', $s)) }}</option>
                     @endforeach
                 </select>
             </div>

@@ -1,4 +1,4 @@
-<section class="process-section" aria-label="Ilustrasi alur proses KiNet eBilling">
+<section class="process-section" aria-label="Ilustrasi alur proses KiyNet eBilling">
     <div class="process-top">
         <article class="flow-card customer-flow">
             <header class="flow-header">
@@ -40,9 +40,9 @@
                         <select disabled><option>Pilih pelanggan</option></select>
                     </label>
                     <label class="preview-label">Pesan Pengingat
-                        <textarea readonly rows="4" data-reminder-message>Yth. Pelanggan KiNet,
+                        <textarea readonly rows="4" data-reminder-message>Yth. Pelanggan KiyNet,
 Tagihan internet Anda akan segera jatuh tempo.
-Silakan periksa detail tagihan pada aplikasi KiNet.
+Silakan periksa detail tagihan pada aplikasi KiyNet.
 Terima kasih.</textarea>
                     </label>
                     <div class="mock-actions reminder-actions">

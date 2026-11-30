@@ -94,7 +94,7 @@ Contoh: `feat: add invoice pagination di /admin/billing`
 ## 4. Roadmap Tahapan
 
 ### Phase 1 — Build (minggu ini)
-- Setup: `.env`, `composer install`, `npm install`, `php artisan serve --host=127.0.0.1 --port=8080`
+- Setup: `.env`, `composer install`, `npm install`, `php artisan serve --host=127.0.0.1 --port=8000`
 - Seed database: `php artisan migrate --seed`
 - Repo GitHub: branch protection, CI
 - Setup environment: `development` (lokal) dan `production` (deploy)
@@ -146,7 +146,7 @@ php artisan key:generate
 php artisan migrate --seed
 
 # Development
-php artisan serve --host=127.0.0.1 --port=8080   # API
+php artisan serve --host=127.0.0.1 --port=8000   # API
 npm run dev                                        # asset
 
 # Test

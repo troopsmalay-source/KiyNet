@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Bootstrap pakai class .collapse untuk accordion; utility Tailwind
+   visibility:collapse menimpanya dan menyembunyikan submenu sidebar. */
+.collapse:not(.show) { visibility: hidden; }
+.collapse.show { visibility: visible; }

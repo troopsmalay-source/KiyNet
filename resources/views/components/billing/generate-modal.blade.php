@@ -2,58 +2,80 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-lightning-charge me-2"></i>Generate Tagihan Massal</h5>
+                <div class="customer-form-header-card">
+                    <h5 class="modal-title">Generate Tagihan Massal</h5>
+                    <p class="mb-0 text-muted" style="font-size:11px">Buat invoice massal untuk semua pelanggan aktif pada periode terpilih.</p>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <form method="POST" action="{{ route('admin.billing.generate') }}">
                 @csrf
                 <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <label class="form-label">Periode Tagihan</label>
-                            <input type="month" class="form-control" name="periode" id="genPeriode" value="{{ now()->format('Y-m') }}" required>
+                    @if ($errors->any())
+                        <div class="alert alert-danger py-2" style="font-size:11px">
+                            @foreach ($errors->all() as $error)
+                                <div>{{ $error }}</div>
+                            @endforeach
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Tanggal Terbit</label>
-                            <input type="date" class="form-control" name="tanggal_terbit" id="genTerbit" value="{{ now()->toDateString() }}" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Jatuh Tempo</label>
-                            <input type="date" class="form-control" name="tanggal_jatuh_tempo" id="genJatuhTempo" value="{{ now()->addDays(10)->toDateString() }}" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Pelanggan Sasaran</label>
-                            <select class="form-select" name="target" id="genTarget">
-                                <option value="all">Semua Pelanggan Aktif</option>
-                                @foreach ($routers as $router)
-                                    <option value="{{ $router }}">POP / Router: {{ $router }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-6 d-flex align-items-end">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="prorata" value="1" id="genProrata" checked>
-                                <label class="form-check-label" for="genProrata">
-                                    Aktifkan prorata pelanggan pasang baru
-                                </label>
+                    @endif
+                    <div class="customer-form-fields-card">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="genPeriode">Periode Tagihan <span class="text-danger">*</span></label>
+                                <input type="month" class="form-control" name="periode" id="genPeriode" value="{{ now()->format('Y-m') }}" required>
                             </div>
-                        </div>
-                    </div>
-                    <div class="alert alert-info mt-3 mb-0">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Rumus prorata: <code>(Sisa Hari Aktif / Total Hari Bulan Berjalan) × Harga Pokok Paket</code>
-                    </div>
-                    <div id="genPreview" class="mt-3 d-none">
-                        <div class="bill-pre">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <strong id="genPreviewCount">0 lembar</strong>
-                                <span class="fw-bold" id="genPreviewTotal"></span>
+                            <div class="col-md-4">
+                                <label class="form-label" for="genTerbit">Tanggal Terbit <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" name="tanggal_terbit" id="genTerbit" value="{{ now()->toDateString() }}" required>
                             </div>
-                            <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
-                                <table class="table table-sm mb-0">
-                                    <thead><tr><th>Pelanggan</th><th>Paket</th><th class="text-end">Total</th><th>Catatan</th></tr></thead>
-                                    <tbody id="genPreviewRows"></tbody>
-                                </table>
+                            <div class="col-md-4">
+                                <label class="form-label" for="genJatuhTempo">Jatuh Tempo <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" name="tanggal_jatuh_tempo" id="genJatuhTempo" value="{{ now()->addDays(10)->toDateString() }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="genTarget">Pelanggan Sasaran</label>
+                                <select class="form-select" name="target" id="genTarget">
+                                    <option value="all">Semua Pelanggan Aktif</option>
+                                    @if (! empty($batchTargets) && $batchTargets->isNotEmpty())
+                                        @foreach ($batchTargets as $opt)
+                                            <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
+                                        @endforeach
+                                    @else
+                                        @foreach ($routers as $router)
+                                            <option value="{{ $router }}">POP / Router: {{ $router }}</option>
+                                        @endforeach
+                                    @endif
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="prorata" value="1" id="genProrata" checked>
+                                    <label class="form-check-label" for="genProrata">
+                                        Aktifkan prorata pelanggan pasang baru
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="alert alert-info mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Rumus prorata: <code>(Sisa Hari Aktif / Total Hari Bulan Berjalan) × Harga Pokok Paket</code>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div id="genPreview" class="d-none">
+                                    <div class="bill-pre">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <strong id="genPreviewCount">0 lembar</strong>
+                                            <span class="fw-bold" id="genPreviewTotal"></span>
+                                        </div>
+                                        <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
+                                            <table class="table table-sm mb-0">
+                                                <thead><tr><th>Pelanggan</th><th>Paket</th><th class="text-end">Total</th><th>Catatan</th></tr></thead>
+                                                <tbody id="genPreviewRows"></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

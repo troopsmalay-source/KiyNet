@@ -85,13 +85,12 @@ class DataTableTest extends TestCase
             ->assertSee('Paket nonaktif');
         $this->get(route('admin.pelanggan.index'))
             ->assertOk()
-            ->assertSee('id="customerDetailModal"', false)
-            ->assertSee('customer-detail-dialog')
-            ->assertSee('Profil Pelanggan')
-            ->assertSee('Koneksi Internet')
-            ->assertSee('Riwayat Tagihan')
-            ->assertSee('Riwayat Pembayaran')
-            ->assertSee('Riwayat Aktivitas');
+            ->assertSee('id="bulkForm"', false)
+            ->assertSee('id="customerImportModal"', false)
+            ->assertSee('Export CSV')
+            ->assertSee('Import CSV')
+            ->assertSee('Registrasi dari')
+            ->assertSee('DT-CUST-001');
         $this->withHeader('X-Requested-With', 'XMLHttpRequest');
 
         $this->getJson(route('admin.pelanggan.index', $this->tableRequest('nama_pelanggan', 'Beta')))
@@ -138,7 +137,10 @@ class DataTableTest extends TestCase
             'upload_mbps' => 15,
             'harga' => 225000,
             'deskripsi' => 'Paket uji untuk alur admin.',
+            'prorata' => '0',
+            'masa_aktif_hari' => 30,
             'is_active' => '0',
+            'is_promo' => '0',
         ])->assertRedirect(route('admin.paket.index'));
 
         $paket = PaketInternet::where('nama_paket', 'KiNet Demo')->firstOrFail();
@@ -153,7 +155,10 @@ class DataTableTest extends TestCase
             'upload_mbps' => 20,
             'harga' => 275000,
             'deskripsi' => 'Paket uji diperbarui.',
+            'prorata' => '0',
+            'masa_aktif_hari' => 30,
             'is_active' => '1',
+            'is_promo' => '0',
         ])->assertRedirect(route('admin.paket.index'));
 
         $this->assertDatabaseHas('paket_internet', [

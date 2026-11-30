@@ -6,9 +6,9 @@
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <div>
+                <div class="customer-form-header-card">
                     <h5 class="modal-title" id="pkgFormModalLabel">Tambah Paket Baru</h5>
-                    <p class="pkg-modal-sub">Lengkapi informasi paket layanan baru.</p>
+                    <p class="pkg-modal-sub mb-0 text-muted" style="font-size:11px">Lengkapi informasi paket layanan baru.</p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
@@ -21,7 +21,7 @@
                         <div class="pkg-form-grid">
                             <div class="pkg-field">
                                 <label for="pkg-nama">Nama Paket <em>*</em></label>
-                                <input id="pkg-nama" type="text" class="form-control @error('nama') is-invalid @enderror" name="nama" value="{{ old('nama') }}" placeholder="KiNet Home Ultra 50" required>
+                                <input id="pkg-nama" type="text" class="form-control @error('nama') is-invalid @enderror" name="nama" value="{{ old('nama') }}" placeholder="KiyNet Home Ultra 50" required>
                                 @error('nama') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             </div>
                             <div class="pkg-field">

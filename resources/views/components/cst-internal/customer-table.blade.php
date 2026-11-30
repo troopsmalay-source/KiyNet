@@ -11,6 +11,7 @@
         'status' => 'Status',
     ];
     $sortableFields = ['id', 'nama', 'wilayah', 'paket', 'pppoe_username', 'status'];
+    $baseRoute = request()->routeIs('admin.cst-external.*') ? 'admin.cst-external.index' : 'admin.cst-internal.index';
 @endphp
 
 <section class="cst-card cst-table-card" aria-labelledby="cst-table-heading">
@@ -47,7 +48,7 @@
                         @endphp
                         <th scope="col" class="@if ($field === 'id') cst-sticky-col @endif">
                             <a class="cst-sort-link{{ $isActive ? ' cst-sort-link--active' : '' }}"
-                               href="{{ route('admin.cst-internal.index', $sortQuery) }}"
+                               href="{{ route($baseRoute, $sortQuery) }}"
                                title="Urutkan berdasarkan {{ $label }}">{{ $label }}
                                 @if ($isActive)
                                     <i class="bi {{ $direction === 'asc' ? 'bi-caret-up-fill' : 'bi-caret-down-fill' }}" aria-hidden="true"></i>
@@ -111,7 +112,7 @@
                             <i class="bi bi-search" aria-hidden="true"></i>
                             <strong>Tidak ada pelanggan yang cocok</strong>
                             Coba ubah kata kunci atau reset filter.
-                            <a href="{{ route('admin.cst-internal.index') }}">Reset filter</a>
+                            <a href="{{ route($baseRoute) }}">Reset filter</a>
                         </td>
                     </tr>
                 @endforelse

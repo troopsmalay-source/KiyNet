@@ -1,7 +1,8 @@
 <?php
 
-use App\Providers\AppServiceProvider;
+use App\Providers\NetworkServiceProvider;
 
 return [
-    AppServiceProvider::class,
+    App\Providers\AppServiceProvider::class,
+    NetworkServiceProvider::class,
 ];

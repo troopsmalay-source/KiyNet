@@ -18,6 +18,7 @@
 @endphp
 
 <section class="dash-section" aria-labelledby="incident-heading">
+    <div class="dash-panel">
     <header class="dash-section-head">
         <div>
             <h2 id="incident-heading">Aktivitas &amp; insiden terbaru</h2>
@@ -54,5 +55,6 @@
             <i class="bi bi-info-circle" aria-hidden="true"></i>
             Feed masih data contoh. TODO: sambungkan ke endpoint event/webhook (payment gateway, health-check MikroTik, auto-isolir).
         </p>
+    </div>
     </div>
 </section>

@@ -98,6 +98,27 @@ class PartnerUserController extends Controller
         return ApiResponse::ok($this->payload($model), 200, $request->header('X-Request-ID', ''));
     }
 
+    public function destroy(Request $request, int $partner, int $user): JsonResponse
+    {
+        Gate::authorize('partner.users.manage');
+
+        $mitra = $this->scopedPartner($request, $partner);
+        $model = User::query()->where('mitra_id', $mitra->id)->findOrFail($user);
+
+        if ($model->id === $request->user()?->id) {
+            return ApiResponse::error('partner.user.self_delete', 'Tidak dapat menghapus akun login sendiri.', [], 422, $request->header('X-Request-ID', ''));
+        }
+
+        $model->delete();
+
+        $this->audit->log($request->user(), 'partner.user.delete', 'partner', 'Partner staff deleted', [
+            'partner_id' => $mitra->id,
+            'user_id' => $model->id,
+        ], $request);
+
+        return ApiResponse::ok(null, 200, $request->header('X-Request-ID', ''));
+    }
+
     private function scopedPartner(Request $request, int $partnerId): Mitra
     {
         $scope = TenantContext::partnerScope($request->user());

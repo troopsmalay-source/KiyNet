@@ -17,6 +17,7 @@ class InvoiceGenerator
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly NotificationOutboxService $notifications,
+        private readonly InvoiceDocumentService $documents,
     ) {}
 
     public function generate(
@@ -78,6 +79,10 @@ class InvoiceGenerator
                 'harga_satuan' => $amount,
                 'subtotal' => $amount,
             ]);
+
+            // Dokumen invoice (nomor, snapshot, status terbit) dicatat sekali
+            // per tagihan; nilai tagihan tetap berasal dari `tagihan`.
+            $this->documents->issue($invoice);
 
             $customer = $subscription->pelanggan;
 

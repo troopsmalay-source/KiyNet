@@ -10,13 +10,16 @@
 
 @php
     $hasActiveFilter = collect($filters)->contains(fn ($value) => filled($value));
+    $isExternal = request()->routeIs('admin.cst-external.*');
+    $baseRoute = $isExternal ? 'admin.cst-external.index' : 'admin.cst-internal.index';
+    $moduleLabel = $isExternal ? 'CST External' : 'CST Internal';
 @endphp
 
 <section class="cst-card cst-toolbar" aria-labelledby="cst-heading">
     <div class="cst-toolbar-head">
         <div>
-            <p class="cst-eyebrow">CUSTOMER SERVICE INTERNAL</p>
-            <h2 id="cst-heading">CST Internal</h2>
+            <p class="cst-eyebrow">CUSTOMER SERVICE {{ $isExternal ? 'EXTERNAL' : 'INTERNAL' }}</p>
+            <h2 id="cst-heading">{{ $moduleLabel }}</h2>
             <p>Kelola data pelanggan, layanan jaringan, dan riwayat status dalam satu panel operasional.</p>
         </div>
         <div class="cst-toolbar-actions">
@@ -32,7 +35,7 @@
         </div>
     </div>
 
-    <form class="cst-filter-form" method="GET" action="{{ route('admin.cst-internal.index') }}" role="search">
+    <form class="cst-filter-form" method="GET" action="{{ route($baseRoute) }}" role="search">
         <label class="cst-search">
             <i class="bi bi-search" aria-hidden="true"></i>
             <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Cari nomor CST, nama, username PPPoE, alamat, atau no. telepon…" aria-label="Pencarian pelanggan CST">
@@ -80,7 +83,7 @@
         <div class="cst-filter-actions">
             <button type="submit" class="cst-btn cst-btn--ghost"><i class="bi bi-funnel" aria-hidden="true"></i> Terapkan</button>
             @if ($hasActiveFilter)
-                <a class="cst-btn cst-btn--ghost" href="{{ route('admin.cst-internal.index') }}" title="Reset semua filter"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
+                <a class="cst-btn cst-btn--ghost" href="{{ route($baseRoute) }}" title="Reset semua filter"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
             @endif
         </div>
     </form>
@@ -88,7 +91,9 @@
     <div class="cst-toolbar-meta">
         <span><i class="bi bi-people" aria-hidden="true"></i>{{ $filtered }} dari {{ $total }} pelanggan ditampilkan</span>
         @if ($hasActiveFilter)
-            <a class="cst-reset-link" href="{{ route('admin.cst-internal.index') }}">Reset filter</a>
+            <a class="cst-reset-link" href="{{ route($baseRoute) }}">Reset filter</a>
         @endif
     </div>
+
+    <div class="cst-toolbar-table">{{ $slot ?? '' }}</div>
 </section>

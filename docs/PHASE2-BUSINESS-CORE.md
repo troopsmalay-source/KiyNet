@@ -67,10 +67,38 @@ and creates `invoice_access_tokens`, `subscription_events`,
 `notification_outbox/attempts`, `payment_refunds`. No destructive migration,
 no `migrate:fresh`.
 
+## Supporting tables (Agent A)
+
+Three tables that existed in the initial schema but had no owner were wired to
+the business core instead of being dropped:
+
+- **`invoice` = invoice document registry** (`App\Domain\Billing\Services\InvoiceDocumentService`).
+  One row per `tagihan` (`tagihan_id` unique) holding only the invoice number,
+  issue date, PDF file and status `terbit|batal`. `tagihan`/`tagihan_detail`
+  stay the only source of truth for amounts and items (no JSON snapshot, which
+  would duplicate and go stale); the document is written when an invoice is
+  issued (API `POST /invoices`, Billing generate-massal and manual invoice) and
+  flipped to `batal` on void. `tanggal_terbit` is the first issue time and never
+  moves on reissue (it is not `tagihan.created_at`), and a `batal` document is
+  never revived by issue — that needs an explicit, separate action.
+- **`payment_gateway` = channel registry** (`App\Models\PaymentGateway`,
+  `App\Domain\Billing\Services\PaymentGatewayRegistry`). Active channels are
+  resolved per method (`qris`, `virtual_account`, `transfer_manual`) and their id
+  is stored on `pembayaran.payment_gateway_id`. `PaymentGatewaySeeder` seeds
+  manual + Midtrans QRIS + Midtrans VA idempotently. Missing channel is not an
+  error: the payment is still recorded without a gateway.
+- **`pengingat_tagihan` = reminder delivery log** (`App\Models\PengingatTagihan`).
+  Every WhatsApp reminder sent from the Billing page writes one row (channel,
+  recipient, template, status, sent timestamp) next to the `activity_logs`
+  audit entry, so delivery history is queryable per invoice.
+
+Covered by `tests/Feature/Admin/BillingSupportingTablesTest.php`.
+
 ## Known gaps (not Phase 2 blockers)
 
-- OpenAPI baseline in `dok/.../contracts/openapi.yaml` still lists the Phase 1
-  subset; this document is the current path inventory.
+- OpenAPI baseline in `dok/.../contracts/openapi.yaml` now documents every
+  implemented business path (43 paths, `SessionCookie` auth) and is enforced by
+  `tests/Feature/Api/OpenApiCoverageTest.php`, so it no longer drifts.
 - Refunds are recorded (`requested`) but provider refund execution belongs to
   the Phase 4 payment adapter.
 - Tax document upload endpoints are not implemented (no contract path yet).

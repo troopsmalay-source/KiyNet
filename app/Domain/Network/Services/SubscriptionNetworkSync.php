@@ -26,27 +26,28 @@ final class SubscriptionNetworkSync
 {
     public function __construct(
         private readonly NetworkOutboxDispatcher $dispatcher,
+        private readonly AssignmentNasBinder $binder,
     ) {
     }
 
-    public function activate(Langganan $langganan, string $correlationId = null): ?RadiusSyncOutbox
+    public function activate(Langganan $langganan, string $correlationId = null, ?int $nasDeviceId = null): ?RadiusSyncOutbox
     {
-        return $this->transition($langganan, 'provision', 'active', $correlationId);
+        return $this->transition($langganan, 'provision', 'active', $correlationId, null, $nasDeviceId);
     }
 
-    public function suspend(Langganan $langganan, ?string $reason = null, string $correlationId = null): ?RadiusSyncOutbox
+    public function suspend(Langganan $langganan, ?string $reason = null, string $correlationId = null, ?int $nasDeviceId = null): ?RadiusSyncOutbox
     {
-        return $this->transition($langganan, 'suspend', 'suspended', $correlationId, $reason);
+        return $this->transition($langganan, 'suspend', 'suspended', $correlationId, $reason, $nasDeviceId);
     }
 
-    public function restore(Langganan $langganan, string $correlationId = null): ?RadiusSyncOutbox
+    public function restore(Langganan $langganan, string $correlationId = null, ?int $nasDeviceId = null): ?RadiusSyncOutbox
     {
-        return $this->transition($langganan, 'restore', 'active', $correlationId);
+        return $this->transition($langganan, 'restore', 'active', $correlationId, null, $nasDeviceId);
     }
 
-    public function changePackage(Langganan $langganan, string $correlationId = null): ?RadiusSyncOutbox
+    public function changePackage(Langganan $langganan, string $correlationId = null, ?int $nasDeviceId = null): ?RadiusSyncOutbox
     {
-        return $this->transition($langganan, 'change_profile', 'active', $correlationId);
+        return $this->transition($langganan, 'change_profile', 'active', $correlationId, null, $nasDeviceId);
     }
 
     private function transition(
@@ -55,6 +56,7 @@ final class SubscriptionNetworkSync
         string $desiredState,
         ?string $correlationId = null,
         ?string $reason = null,
+        ?int $nasDeviceId = null,
     ): ?RadiusSyncOutbox {
         if (! in_array($commandType, ['provision', 'suspend', 'restore', 'change_profile'], true)) {
             throw new InvalidArgumentException("Unknown subscription transition: {$commandType}");
@@ -65,15 +67,12 @@ final class SubscriptionNetworkSync
             return null;
         }
 
-        return DB::transaction(function () use ($langganan, $commandType, $desiredState, $correlationId, $reason) {
-            $assignment = NetworkAccessAssignment::query()
-                ->where('subscription_id', $langganan->id)
-                ->lockForUpdate()
-                ->first();
+        return DB::transaction(function () use ($langganan, $commandType, $desiredState, $correlationId, $reason, $nasDeviceId) {
+            // Creates the assignment when the subscription was saved before it
+            // existed, and re-points it when the operator names another NAS.
+            $assignment = $this->binder->bind($langganan, $nasDeviceId);
 
             if ($assignment === null) {
-                // ponytail: assignment provisioning (NAS + profile pick) is a
-                // separate operator flow; skip silently until it exists.
                 return null;
             }
 
@@ -87,12 +86,21 @@ final class SubscriptionNetworkSync
 
             $correlationId ??= (string) Str::uuid();
 
+            if ($assignment->nas_device_id === null) {
+                // Provisioning a subscriber with no target device is a blind
+                // command: the router would never be told about them. Refuse
+                // loudly instead of queuing something that cannot work.
+                throw new LogicException(
+                    'Langganan '.$langganan->id.' belum punya NAS; pilih router tujuan sebelum mengaktifkan.',
+                );
+            }
+
             $command = new NetworkAccessCommand(
                 subscriptionId: (int) $langganan->id,
                 customerId: (int) $langganan->pelanggan_id,
                 partnerId: $assignment->partner_id !== null ? (int) $assignment->partner_id : null,
                 username: (string) $langganan->pppoe_username,
-                nasDeviceId: $assignment->nas_device_id !== null ? (int) $assignment->nas_device_id : null,
+                nasDeviceId: (int) $assignment->nas_device_id,
                 profileCode: $assignment->profile?->code,
                 policyVersion: (int) $assignment->policy_version,
                 desiredState: $desiredState,

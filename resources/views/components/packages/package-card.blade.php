@@ -115,13 +115,15 @@
             <button class="pkg-switch" type="submit" role="switch" aria-checked="{{ ! empty($package['is_active']) ? 'true' : 'false' }}" aria-label="Toggle status {{ $package['nama'] }}"></button>
         </form>
         <div class="pkg-actions">
-            <button class="pkg-btn pkg-btn--ghost pkg-btn--icon" type="button" data-pkg-open="edit" data-pkg="{{ $safePackage }}" title="Edit Paket" aria-label="Edit {{ $package['nama'] }}">
+            <button class="pkg-btn pkg-btn--ghost pkg-btn--icon" type="button" data-pkg-open="edit" data-pkg="{!! $safePackage !!}" title="Edit Paket" aria-label="Edit {{ $package['nama'] }}">
                 <i class="bi bi-pencil"></i>
             </button>
-            <form method="POST" action="{{ route('admin.packages.destroy', $package['id']) }}" style="display:inline">
+            <form method="POST" action="{{ route('admin.packages.destroy', $package['id']) }}" style="display:inline"
+                  data-confirm="Apakah Anda yakin ingin menghapus paket ini? (soft delete, data masih tersimpan)"
+                  data-confirm-target="{{ $package['nama'] }} ({{ $package['id'] }})">
                 @csrf
                 @method('DELETE')
-                <button class="pkg-btn pkg-btn--danger pkg-btn--icon" type="submit" title="Hapus" aria-label="Hapus {{ $package['nama'] }}" onclick="return confirm('Hapus paket {{ $package['nama'] }}? (soft delete)')">
+                <button class="pkg-btn pkg-btn--danger pkg-btn--icon" type="submit" title="Hapus" aria-label="Hapus {{ $package['nama'] }}">
                     <i class="bi bi-trash"></i>
                 </button>
             </form>

@@ -10,7 +10,6 @@ use App\Models\PaketInternet;
 use App\Models\Langganan;
 use App\Models\Tagihan;
 use App\Models\TagihanDetail;
-use App\Models\Pembayaran;
 class KiNetSeeder extends Seeder {
     public function run(): void {
         foreach ([
@@ -129,7 +128,6 @@ class KiNetSeeder extends Seeder {
             );
         }
 
-        $admin = User::where('email', 'admin@kinet.local')->firstOrFail();
         $period = now()->format('Y-m');
         $invoiceDate = now()->startOfMonth()->toDateString();
         foreach ([
@@ -209,21 +207,6 @@ class KiNetSeeder extends Seeder {
                         'subtotal' => $sample['total'],
                     ],
                 );
-            }
-
-            if ($sample['paid'] > 0 && $invoice->no_invoice === $sample['no_invoice']) {
-                $payment = Pembayaran::firstOrCreate(
-                    ['nomor_referensi' => $sample['reference']],
-                    [
-                        'tagihan_id' => $invoice->id,
-                        'metode' => 'transfer_manual',
-                        'nominal' => $sample['paid'],
-                        'dibayar_at' => $paidAt,
-                        'verified_by' => $admin->id,
-                        'status' => 'berhasil',
-                    ],
-                );
-                $payment->update(['dibayar_at' => $paidAt]);
             }
         }
 

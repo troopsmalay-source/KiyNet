@@ -7,7 +7,7 @@
 @endpush
 
 @section('content')
-    <x-page-heading title="Tambah mitra" description="Daftarkan mitra baru untuk mengelola pelanggan KiNet.">
+    <x-page-heading title="Tambah mitra" description="Daftarkan mitra baru untuk mengelola pelanggan KiyNet.">
         <a class="btn btn-outline-secondary" href="{{ route('admin.mitra.index') }}"><i class="bi bi-arrow-left"></i> Kembali ke data mitra</a>
     </x-page-heading>
 
@@ -38,16 +38,73 @@
                 <div class="col-md-6">
                     <label class="form-label" for="status">Status mitra</label>
                     <select id="status" class="form-select" name="status">
-                        <option value="aktif" @selected(old('status', 'aktif') === 'aktif')>Aktif</option>
-                        <option value="nonaktif" @selected(old('status') === 'nonaktif')>Nonaktif</option>
+                        @foreach (['pending', 'aktif', 'suspended', 'nonaktif'] as $statusOption)
+                            <option value="{{ $statusOption }}" @selected(old('status', 'aktif') === $statusOption)>{{ ucfirst($statusOption) }}</option>
+                        @endforeach
                     </select>
                     <p class="mitra-field-note">Mitra nonaktif tidak akan muncul sebagai pilihan saat pelanggan baru ditambahkan.</p>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="cabang_id">Cabang induk</label>
+                    <select id="cabang_id" class="form-select" name="cabang_id">
+                        <option value="">— Tanpa cabang —</option>
+                        @foreach ($cabang as $item)
+                            <option value="{{ $item->id }}" @selected(old('cabang_id') == $item->id)>{{ $item->kode_cabang }} — {{ $item->nama_cabang }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="col-12">
                     <label class="form-label" for="alamat">Alamat</label>
                     <textarea id="alamat" class="form-control" name="alamat" rows="3" autocomplete="street-address">{{ old('alamat') }}</textarea>
                 </div>
             </div>
+
+            <div class="mitra-form-intro mt-4">
+                <h3>Wilayah &amp; komisi</h3>
+                <p>Area kerja dan skema komisi yang dipakai saat menghitung hak mitra.</p>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="area">Area mitra</label>
+                    <input id="area" class="form-control" name="area" value="{{ old('area') }}" maxlength="150" placeholder="Contoh: Medan Kota">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="komisi_persen">Komisi (%)</label>
+                    <input id="komisi_persen" class="form-control" name="komisi_persen" type="number" step="0.01" min="0" max="100" value="{{ old('komisi_persen', 0) }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="sistem_komisi">Sistem komisi</label>
+                    <select id="sistem_komisi" class="form-select" name="sistem_komisi" required>
+                        @foreach (['persen' => 'Persentase', 'flat' => 'Nominal tetap'] as $value => $label)
+                            <option value="{{ $value }}" @selected(old('sistem_komisi', 'persen') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="saldo_komisi">Saldo komisi (Rp)</label>
+                    <input id="saldo_komisi" class="form-control" name="saldo_komisi" type="number" step="0.01" min="0" value="{{ old('saldo_komisi', 0) }}">
+                </div>
+            </div>
+
+            <div class="mitra-form-intro mt-4">
+                <h3>Rekening mitra</h3>
+                <p>Digunakan sebagai tujuan pencairan komisi.</p>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" for="rekening_bank">Bank</label>
+                    <input id="rekening_bank" class="form-control" name="rekening_bank" value="{{ old('rekening_bank') }}" maxlength="60" placeholder="Contoh: BCA">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="rekening_nomor">Nomor rekening</label>
+                    <input id="rekening_nomor" class="form-control" name="rekening_nomor" value="{{ old('rekening_nomor') }}" maxlength="60" inputmode="numeric">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="rekening_nama">Nama pemilik rekening</label>
+                    <input id="rekening_nama" class="form-control" name="rekening_nama" value="{{ old('rekening_nama') }}" maxlength="120">
+                </div>
+            </div>
+
             <div class="mitra-form-footer">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.mitra.index') }}">Batal</a>
                 <button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Simpan mitra</button>

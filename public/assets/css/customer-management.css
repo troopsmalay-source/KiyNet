@@ -169,3 +169,356 @@
     .customer-detail-tabs .nav-link { padding: 10px 11px; font-size: 10px; }
     .customer-detail-content { min-height: 280px; padding-top: 16px; }
 }
+
+/* ---------- Loading tabel & kartu statistik interaktif ---------- */
+.customer-table-card { position: relative; }
+
+.customer-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: rgb(255 255 255 / 78%);
+    backdrop-filter: blur(1px);
+}
+
+.customer-table-card.is-loading .customer-loading-overlay { display: flex; }
+
+.customer-loading-text { color: #2563eb; font-size: 12px; font-weight: 600; }
+
+.customer-loading-dots { display: inline-flex; gap: 4px; }
+
+.customer-loading-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2563eb;
+    animation: customerDotBounce 1.1s ease-in-out infinite;
+}
+
+.customer-loading-dots span:nth-child(2) { animation-delay: .15s; }
+.customer-loading-dots span:nth-child(3) { animation-delay: .3s; }
+
+@keyframes customerDotBounce {
+    0%, 70%, 100% { transform: translateY(0); opacity: .55; }
+    35% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* Kartu statistik interaktif */
+.customer-stat { cursor: pointer; }
+.customer-stat:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgb(15 23 42 / 8%); }
+.customer-stat.selected { outline: 2px solid #2563eb; outline-offset: 1px; }
+.customer-stat.stat-green.selected { outline-color: #16a34a; }
+.customer-stat.stat-red.selected { outline-color: #dc2626; }
+.customer-stat.stat-gray.selected { outline-color: #64748b; }
+.customer-stat.selected::after {
+    content: "\F26E"; /* bi-check2-circle */
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    color: #2563eb;
+    font-family: "bootstrap-icons";
+    font-size: 13px;
+}
+.customer-stat.stat-green.selected::after { color: #16a34a; }
+.customer-stat.stat-red.selected::after { color: #dc2626; }
+.customer-stat.stat-gray.selected::after { color: #64748b; }
+
+/* Dark mode */
+:root[data-theme="dark"] .customer-loading-overlay { background: rgb(15 23 42 / 72%); }
+:root[data-theme="dark"] .customer-loading-text { color: #60a5fa; }
+:root[data-theme="dark"] .customer-loading-dots span { background: #60a5fa; }
+
+@media (max-width: 768px) {
+    .customer-stat { cursor: pointer; }
+    .customer-loading-overlay { gap: 8px; }
+}
+
+/* Kartu tabel pelanggan: garis biru + jarak kiri/kanan tabel 1px + warna status */
+.customer-table-wrap { margin-top: 16px; }
+.customer-table-wrap .cst-card { border: 1px solid #e5e7eb; border-top: 3px solid #2563eb; border-radius: 11px; box-shadow: 0 3px 12px rgb(15 23 42 / 4%); }
+.customer-table-wrap .cst-table-card { padding: 18px; }
+.customer-table-wrap .table-responsive { padding: 0 1px; }
+.customer-table-wrap .mitra-table { margin: 0 1px; }
+.customer-table-wrap .status-badge.is-active { color: #15803d; background: #f0fdf4; border: 1px solid #86efac; }
+.customer-table-wrap .status-badge.is-inactive { color: #64748b; background: #f1f5f9; border: 1px solid #cbd5e1; }
+.customer-table-wrap .status-badge.is-warning { color: #b45309; background: #fffbeb; border: 1px solid #fcd34d; }
+.customer-table-wrap .status-badge.is-danger { color: #b91c1c; background: #fef2f2; border: 1px solid #fca5a5; }
+:root[data-theme="dark"] .customer-table-wrap .cst-card { border-color: #334155; border-top-color: #3b82f6; background: #1a2434; }
+:root[data-theme="dark"] .customer-table-wrap .status-badge.is-active { border-color: #166534; }
+:root[data-theme="dark"] .customer-table-wrap .status-badge.is-inactive { border-color: #475569; }
+:root[data-theme="dark"] .customer-table-wrap .status-badge.is-warning { border-color: #92400e; }
+:root[data-theme="dark"] .customer-table-wrap .status-badge.is-danger { border-color: #7f1d1d; }
+@media (max-width: 768px) {
+    .customer-table-wrap .cst-table-card { padding: 12px; }
+}
+
+/* Search + filter di sudut kanan atas dalam kartu */
+.customer-table-wrap .mitra-table-heading { flex-direction: row; align-items: center; justify-content: space-between; }
+.customer-table-wrap .mitra-table-heading > div:first-child { flex: 1 1 auto; min-width: 0; }
+.customer-table-wrap .mitra-table-tools { margin-left: auto; }
+@media (max-width: 768px) {
+    .customer-table-wrap .mitra-table-heading { flex-direction: column; }
+    .customer-table-wrap .mitra-table-tools { margin-left: 0; width: 100%; }
+}
+
+/* Samakan ukuran search & filter + rapatkan kartu ke atas */
+.customer-table-wrap .mitra-search .form-control,
+.customer-table-wrap .mitra-status-filter .form-select { height: 36px; min-height: 36px; border-radius: 8px; color: #334155; font-size: 10.5px; }
+.customer-table-wrap { margin-top: 10px; }
+.customer-table-wrap .cst-table-card { padding-top: 12px; }
+
+/* Rapatkan kartu tabel ke kiri */
+.customer-table-wrap { margin-left: -10px; margin-right: -10px; }
+@media (max-width: 768px) {
+    .customer-table-wrap { margin-left: 0; margin-right: 0; }
+}
+
+/* ---------- Modal form pelanggan: header & field dalam kartu ---------- */
+#customerFormModal .modal-header { position: relative; align-items: flex-start; padding: 14px 20px; }
+#customerFormModal .modal-header .btn-close { position: absolute; top: 12px; right: 14px; margin: 0; z-index: 2; }
+#customerFormModal .customer-form-header-card {
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
+    padding-right: 40px;
+}
+#customerFormModal .customer-form-fields-card {
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 6%);
+}
+#customerFormModal .customer-form-fields-card .form-label { margin-bottom: 4px; font-size: 11px; font-weight: 600; color: #334155; }
+#customerFormModal .customer-form-fields-card .form-control,
+#customerFormModal .customer-form-fields-card .form-select { border: 1px solid #dbe2ea; border-radius: 7px; font-size: 12.5px; }
+#customerFormModal .customer-form-fields-card textarea.form-control { min-height: 70px; }
+
+/* Detail modal ikut rapi */
+#customerDetailModal .modal-body .row { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+
+/* Dark mode */
+[data-theme="dark"] #customerFormModal .customer-form-header-card { border-color: #334155; background: linear-gradient(135deg, #1e293b 0%, #253347 100%); }
+[data-theme="dark"] #customerFormModal .customer-form-header-card .modal-title { color: #f1f5f9; }
+[data-theme="dark"] #customerFormModal .customer-form-header-card .text-muted { color: #94a3b8 !important; }
+[data-theme="dark"] #customerFormModal .customer-form-fields-card { border-color: #334155; background: #1e293b; }
+[data-theme="dark"] #customerFormModal .customer-form-fields-card .form-label { color: #cbd5e1; }
+[data-theme="dark"] #customerFormModal .customer-form-fields-card .form-control,
+[data-theme="dark"] #customerFormModal .customer-form-fields-card .form-select { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+[data-theme="dark"] #customerDetailModal .modal-body .row { border-color: #334155; }
+[data-theme="dark"] #customerFormModal .modal-content { background: #1e293b; border-color: #334155; }
+[data-theme="dark"] #customerFormModal .modal-title { color: #f1f5f9; }
+
+/* Header kartu biru muda, membentang penuh ke kanan */
+#customerFormModal .customer-form-header-card {
+    margin-right: -8px;
+    border-color: #bfdbfe;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+}
+#customerFormModal .modal-header { padding-right: 44px; }
+#customerFormModal .modal-header .btn-close { right: 12px; }
+
+/* Garis biru di atas kartu modal-body */
+#customerFormModal .customer-form-fields-card {
+    border-top: 3px solid #3b82f6;
+}
+[data-theme="dark"] #customerFormModal .customer-form-header-card { border-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+[data-theme="dark"] #customerFormModal .customer-form-fields-card { border-top-color: #60a5fa; }
+
+/* Header modal biru muda penuh, membentang sampai pojok kanan */
+#customerFormModal .modal-header {
+    margin: -16px -20px 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #bfdbfe;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+}
+#customerFormModal .customer-form-header-card {
+    margin-right: 0;
+    border-color: #bfdbfe;
+    background: transparent;
+    padding: 0;
+    border: 0;
+    padding-right: 40px;
+}
+#customerFormModal .modal-header .btn-close { top: 16px; right: 16px; }
+[data-theme="dark"] #customerFormModal .modal-header {
+    border-bottom-color: #1e40af;
+    background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%);
+}
+[data-theme="dark"] #customerFormModal .customer-form-header-card { border: 0; background: transparent; }
+
+/* Koreksi: header pas pinggir konten (tanpa meluber keluar border) */
+#customerFormModal .modal-header { margin: -16px 0 12px; }
+
+/* Koreksi: header turun ke dalam modal, body tetap */
+#customerFormModal .modal-header { margin: 0 0 12px; border-radius: 12px 12px 0 0; }
+
+/* Detail pelanggan: sama seperti modal Tambah pelanggan */
+#customerDetailModal .modal-header {
+    margin: 0 0 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #bfdbfe;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    position: relative;
+}
+#customerDetailModal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
+#customerDetailModal .modal-header .modal-title { color: #102a43; font-size: 15px; font-weight: 700; }
+#customerDetailModal .modal-header .text-muted { color: #64748b !important; }
+#customerDetailModal .modal-body { padding: 8px 10px; }
+#customerDetailModal .modal-body .row { border: 1px solid #e5e7eb; border-radius: 10px; border-top: 3px solid #3b82f6; box-shadow: 0 1px 3px rgb(15 23 42 / 6%); }
+#customerDetailModal .modal-body .row .p-3 { padding: 12px 14px !important; }
+#customerDetailModal .modal-body .small { font-size: 11px; font-weight: 600; color: #64748b; }
+#customerDetailModal .modal-body strong { color: #102a43; font-size: 13px; }
+[data-theme="dark"] #customerDetailModal .modal-header { border-bottom-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+[data-theme="dark"] #customerDetailModal .modal-header .modal-title { color: #f1f5f9; }
+[data-theme="dark"] #customerDetailModal .modal-header .text-muted { color: #94a3b8 !important; }
+[data-theme="dark"] #customerDetailModal .modal-body .row { border-color: #334155; border-top-color: #60a5fa; background: #1e293b; }
+[data-theme="dark"] #customerDetailModal .modal-body .small { color: #94a3b8; }
+[data-theme="dark"] #customerDetailModal .modal-body strong { color: #e2e8f0; }
+[data-theme="dark"] #customerDetailModal .modal-content { background: #1e293b; border-color: #334155; }
+
+/* Mitra modal: samakan dengan modal pelanggan */
+#mitraFormModal .modal-header { position: relative; align-items: flex-start; margin: 0 0 12px; padding: 14px 20px; border-bottom: 1px solid #bfdbfe; border-radius: 12px 12px 0 0; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+#mitraFormModal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
+#mitraFormModal .customer-form-header-card { padding: 0; border: 0; background: transparent; padding-right: 40px; }
+#mitraFormModal .modal-body { padding: 8px 10px; }
+#mitraFormModal .customer-form-fields-card { padding: 14px; border: 1px solid #e5e7eb; border-top: 3px solid #3b82f6; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgb(15 23 42 / 6%); }
+#mitraFormModal .customer-form-fields-card .form-label { margin-bottom: 4px; font-size: 11px; font-weight: 600; color: #334155; }
+#mitraFormModal .customer-form-fields-card .form-control,
+#mitraFormModal .customer-form-fields-card .form-select { border: 1px solid #dbe2ea; border-radius: 7px; font-size: 12.5px; }
+#mitraFormModal .customer-form-fields-card textarea.form-control { min-height: 70px; }
+[data-theme="dark"] #mitraFormModal .modal-header { border-bottom-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+[data-theme="dark"] #mitraFormModal .modal-title { color: #f1f5f9; }
+[data-theme="dark"] #mitraFormModal .customer-form-header-card .text-muted { color: #94a3b8 !important; }
+[data-theme="dark"] #mitraFormModal .customer-form-fields-card { border-color: #334155; border-top-color: #60a5fa; background: #1e293b; }
+[data-theme="dark"] #mitraFormModal .customer-form-fields-card .form-label { color: #cbd5e1; }
+[data-theme="dark"] #mitraFormModal .customer-form-fields-card .form-control,
+[data-theme="dark"] #mitraFormModal .customer-form-fields-card .form-select { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+[data-theme="dark"] #mitraFormModal .modal-content { background: #1e293b; border-color: #334155; }
+
+/* Detail mitra: sama seperti modal pelanggan */
+#mitraDetailModal .modal-header { margin: 0 0 12px; padding: 14px 20px; border-bottom: 1px solid #bfdbfe; border-radius: 12px 12px 0 0; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); position: relative; }
+#mitraDetailModal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
+#mitraDetailModal .modal-header .modal-title { color: #102a43; font-size: 15px; font-weight: 700; }
+#mitraDetailModal .modal-header .text-muted { color: #64748b !important; }
+#mitraDetailModal .modal-body { padding: 8px 10px; }
+#mitraDetailModal .modal-body .row { border: 1px solid #e5e7eb; border-radius: 10px; border-top: 3px solid #3b82f6; box-shadow: 0 1px 3px rgb(15 23 42 / 6%); }
+#mitraDetailModal .modal-body .row .p-3 { padding: 12px 14px !important; }
+#mitraDetailModal .modal-body .small { font-size: 11px; font-weight: 600; color: #64748b; }
+#mitraDetailModal .modal-body strong { color: #102a43; font-size: 13px; }
+[data-theme="dark"] #mitraDetailModal .modal-header { border-bottom-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+[data-theme="dark"] #mitraDetailModal .modal-header .modal-title { color: #f1f5f9; }
+[data-theme="dark"] #mitraDetailModal .modal-header .text-muted { color: #94a3b8 !important; }
+[data-theme="dark"] #mitraDetailModal .modal-body .row { border-color: #334155; border-top-color: #60a5fa; background: #1e293b; }
+[data-theme="dark"] #mitraDetailModal .modal-body .small { color: #94a3b8; }
+[data-theme="dark"] #mitraDetailModal .modal-body strong { color: #e2e8f0; }
+[data-theme="dark"] #mitraDetailModal .modal-content { background: #1e293b; border-color: #334155; }
+
+/* Cabang modal: samakan persis dengan modal pelanggan */
+#cabangFormModal .modal-header { position: relative; align-items: flex-start; margin: 0 0 12px; padding: 14px 44px 14px 20px; border-bottom: 1px solid #bfdbfe; border-radius: 12px 12px 0 0; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+#cabangFormModal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
+#cabangFormModal .customer-form-header-card { padding: 0; border: 0; background: transparent; padding-right: 0; }
+#cabangFormModal .customer-form-header-card .modal-title { color: #102a43; font-size: 15px; font-weight: 700; }
+#cabangFormModal .customer-form-header-card .text-muted { color: #64748b !important; }
+#cabangFormModal .modal-body { padding: 8px 10px; }
+#cabangFormModal .customer-form-fields-card { padding: 14px; border: 1px solid #e5e7eb; border-top: 3px solid #3b82f6; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgb(15 23 42 / 6%); }
+#cabangFormModal .customer-form-fields-card .form-label { margin-bottom: 4px; font-size: 11px; font-weight: 600; color: #334155; }
+#cabangFormModal .customer-form-fields-card .form-control,
+#cabangFormModal .customer-form-fields-card .form-select { border: 1px solid #dbe2ea; border-radius: 7px; font-size: 12.5px; color: #102a43; background: #fff; }
+#cabangFormModal .customer-form-fields-card textarea.form-control { min-height: 70px; }
+#cabangDetailModal .modal-header { margin: 0 0 12px; padding: 14px 20px; border-bottom: 1px solid #bfdbfe; border-radius: 12px 12px 0 0; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); position: relative; }
+#cabangDetailModal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
+#cabangDetailModal .modal-header .modal-title { color: #102a43; font-size: 15px; font-weight: 700; }
+#cabangDetailModal .modal-header .text-muted { color: #64748b !important; }
+#cabangDetailModal .modal-body { padding: 8px 10px; }
+#cabangDetailModal .modal-body .row { border: 1px solid #e5e7eb; border-radius: 10px; border-top: 3px solid #3b82f6; box-shadow: 0 1px 3px rgb(15 23 42 / 6%); }
+#cabangDetailModal .modal-body .row .p-3 { padding: 12px 14px !important; }
+#cabangDetailModal .modal-body .small { font-size: 11px; font-weight: 600; color: #64748b; }
+#cabangDetailModal .modal-body strong { color: #102a43; font-size: 13px; }
+[data-theme="dark"] #cabangFormModal .modal-header,
+[data-theme="dark"] #cabangDetailModal .modal-header { border-bottom-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+[data-theme="dark"] #cabangFormModal .modal-title,
+[data-theme="dark"] #cabangDetailModal .modal-title { color: #f1f5f9; }
+[data-theme="dark"] #cabangFormModal .customer-form-header-card .text-muted,
+[data-theme="dark"] #cabangDetailModal .modal-header .text-muted { color: #94a3b8 !important; }
+[data-theme="dark"] #cabangFormModal .customer-form-fields-card { border-color: #334155; border-top-color: #60a5fa; background: #1e293b; }
+[data-theme="dark"] #cabangFormModal .customer-form-fields-card .form-label { color: #cbd5e1; }
+[data-theme="dark"] #cabangFormModal .customer-form-fields-card .form-control,
+[data-theme="dark"] #cabangFormModal .customer-form-fields-card .form-select { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+[data-theme="dark"] #cabangDetailModal .modal-body .row { border-color: #334155; border-top-color: #60a5fa; background: #1e293b; }
+[data-theme="dark"] #cabangDetailModal .modal-body .small { color: #94a3b8; }
+[data-theme="dark"] #cabangDetailModal .modal-body strong { color: #e2e8f0; }
+[data-theme="dark"] #cabangFormModal .modal-content,
+[data-theme="dark"] #cabangDetailModal .modal-content { background: #1e293b; border-color: #334155; }
+
+/* ---------- Checkbox hapus massal ---------- */
+.bulk-delete-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin: 10px 20px 0;
+    padding: 8px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    background: #fef2f2;
+}
+.bulk-delete-bar .bulk-delete-info { font-size: 12px; color: #7f1d1d; }
+.bulk-delete-bar form { display: flex; align-items: center; gap: 8px; margin: 0; }
+.bulk-delete-bar .btn-danger { min-height: 32px; padding: 5px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; }
+table.js-data-table .row-check,
+table.js-data-table .select-all-check { width: 15px; height: 15px; cursor: pointer; accent-color: #2563eb; }
+table.js-data-table thead th:first-child,
+table.js-data-table tbody td:first-child { text-align: center; }
+/* Checkbox pilih-semua berdampingan dengan label kolom pertama (mis. "Kode mitra") */
+table.js-data-table thead th:first-child .select-all-check { display: inline-block; vertical-align: middle; margin: 0 6px 0 0; }
+[data-theme="dark"] .bulk-delete-bar { border-color: #7f1d1d; background: #2a1215; color: #fecaca; }
+[data-theme="dark"] .bulk-delete-bar .bulk-delete-info { color: #fecaca; }
+
+/* Langganan modal: sama seperti modal pelanggan */
+#langgananFormModal .modal-header {
+    margin: 0 0 12px;
+    padding: 14px 44px 14px 20px;
+    border-bottom: 1px solid #bfdbfe;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    position: relative;
+}
+#langgananFormModal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
+#langgananFormModal .customer-form-header-card { padding: 0; border: 0; background: transparent; }
+#langgananFormModal .modal-title { color: #102a43; font-size: 15px; font-weight: 700; }
+#langgananFormModal .modal-header .text-muted { color: #64748b !important; }
+#langgananFormModal .modal-body { padding: 8px 10px; }
+#langgananFormModal .customer-form-fields-card { padding: 14px; border: 1px solid #e5e7eb; border-top: 3px solid #3b82f6; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgb(15 23 42 / 6%); }
+#langgananFormModal .customer-form-fields-card .form-label { margin-bottom: 4px; font-size: 11px; font-weight: 600; color: #334155; }
+#langgananFormModal .customer-form-fields-card .form-control,
+#langgananFormModal .customer-form-fields-card .form-select { border: 1px solid #dbe2ea; border-radius: 7px; font-size: 12.5px; color: #102a43; background: #fff; }
+[data-theme="dark"] #langgananFormModal .modal-header { border-bottom-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+[data-theme="dark"] #langgananFormModal .modal-title { color: #f1f5f9; }
+[data-theme="dark"] #langgananFormModal .modal-header .text-muted { color: #94a3b8 !important; }
+[data-theme="dark"] #langgananFormModal .customer-form-fields-card { border-color: #334155; border-top-color: #60a5fa; background: #1e293b; }
+[data-theme="dark"] #langgananFormModal .customer-form-fields-card .form-label { color: #cbd5e1; }
+[data-theme="dark"] #langgananFormModal .customer-form-fields-card .form-control,
+[data-theme="dark"] #langgananFormModal .customer-form-fields-card .form-select { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+[data-theme="dark"] #langgananFormModal .modal-content { background: #1e293b; border-color: #334155; }
+
+/* Tombol aksi tabel pelanggan: Lihat Detail hijau, Edit biru (teks putih) */
+.table-actions .btn-customer-detail { background: #16a34a; border-color: #16a34a; color: #fff; }
+.table-actions .btn-customer-detail:hover, .table-actions .btn-customer-detail:focus { background: #15803d; border-color: #15803d; color: #fff; }
+.table-actions .btn-customer-edit { background: #2563eb; border-color: #2563eb; color: #fff; }
+.table-actions .btn-customer-edit:hover, .table-actions .btn-customer-edit:focus { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+[data-theme="dark"] .table-actions .btn-customer-detail { background: #15803d; border-color: #22c55e; }
+[data-theme="dark"] .table-actions .btn-customer-detail:hover, [data-theme="dark"] .table-actions .btn-customer-detail:focus { background: #166534; border-color: #22c55e; }
+[data-theme="dark"] .table-actions .btn-customer-edit { background: #1d4ed8; border-color: #3b82f6; }
+[data-theme="dark"] .table-actions .btn-customer-edit:hover, [data-theme="dark"] .table-actions .btn-customer-edit:focus { background: #1e40af; border-color: #3b82f6; }
+
+/* Billing modals: gaya dipusatkan di billing.css (#manualInvoiceModal, #payModal,
+   #generateModal, #waModal) agar tidak ada duplikasi yang saling menimpa. */

@@ -39,7 +39,8 @@ final class EloquentNetworkAnalyticsReader implements NetworkAnalyticsReader
 
         $rows = CustomerUsageDaily::query()
             ->where('customer_id', $query->customerId)
-            ->whereBetween('usage_date', [$query->from->toDateString(), $query->to->toDateString()])
+            ->whereDate('usage_date', '>=', $query->from->toDateString())
+            ->whereDate('usage_date', '<=', $query->to->toDateString())
             ->orderBy('usage_date')
             ->get();
 
@@ -86,7 +87,8 @@ final class EloquentNetworkAnalyticsReader implements NetworkAnalyticsReader
 
         $rows = PartnerUsageDaily::query()
             ->where('partner_id', $query->partnerId)
-            ->whereBetween('usage_date', [$query->from->toDateString(), $query->to->toDateString()])
+            ->whereDate('usage_date', '>=', $query->from->toDateString())
+            ->whereDate('usage_date', '<=', $query->to->toDateString())
             ->orderBy('usage_date')
             ->get();
 
@@ -276,7 +278,8 @@ final class EloquentNetworkAnalyticsReader implements NetworkAnalyticsReader
     {
         $rows = CustomerUsageDaily::query()
             ->where('partner_id', $query->partnerId)
-            ->whereBetween('usage_date', [$query->from->toDateString(), $query->to->toDateString()])
+            ->whereDate('usage_date', '>=', $query->from->toDateString())
+            ->whereDate('usage_date', '<=', $query->to->toDateString())
             ->get()
             ->groupBy(fn (CustomerUsageDaily $row) => $row->usage_date->toDateString())
             ->map(function ($group, $date) {

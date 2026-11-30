@@ -1,0 +1,114 @@
+/* select-refit.css — standar terpusat seluruh komponen Select/Dropdown.
+   Font 10px, tinggi compact, padding simetris, ikon Bootstrap bawaan.
+   Dimuat setelah kinet.css agar menang atas rule modul lama. */
+
+select.form-select,
+select:not([multiple]):not([size]) {
+    height: 32px;
+    min-height: 32px;
+    padding: 4px 30px 4px 10px;
+    font-size: 10px;
+    line-height: 1.3;
+    color: #334155;
+    background-color: #fff;
+    border: 1px solid #dbe2ea;
+    border-radius: 7px;
+    background-position: right 9px center;
+    background-size: 11px 11px;
+}
+
+select.form-select:focus,
+select:not([multiple]):not([size]):focus {
+    border-color: #93b4fb;
+    outline: 0;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+}
+
+select.form-select:disabled,
+select:disabled {
+    color: #94a3b8;
+    background-color: #f1f5f9;
+}
+
+/* Dropdown options (daftar pilihan) */
+select.form-select option,
+select option {
+    font-size: 10px;
+    padding: 4px 8px;
+    color: #334155;
+    background-color: #fff;
+}
+
+/* Select di dalam modal: samakan compact, teks tengah.
+   Menang atas rule ID modul (mis. #mitraFormModal .form-select). */
+.modal select.form-select,
+.modal select:not([multiple]):not([size]) {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 4px 30px 4px 10px !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+}
+
+/* Select di dalam tabel/filter bar: sedikit lebih kecil agar sejajar */
+.table select.form-select,
+.pkg-filter-form select,
+[class*="-status-filter"] select.form-select,
+[class*="-filter"] select.form-select {
+    height: 30px;
+    min-height: 30px;
+    padding: 3px 26px 3px 9px;
+    font-size: 10px;
+}
+
+/* Multiple select: item kecil, tag rapi, tidak merusak tinggi */
+select.form-select[multiple],
+select[multiple] {
+    height: auto;
+    min-height: 96px;
+    padding: 4px;
+    font-size: 10px;
+}
+
+select.form-select[multiple] option,
+select[multiple] option {
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+/* Ukuran kecil eksplisit (form-select-sm) tetap lebih compact.
+   Menang atas rule modul dt-length/dt-search yang specificity-nya lebih tinggi. */
+select.form-select-sm,
+.dataTables_wrapper .dt-length select,
+.dataTables_wrapper .dt-search input {
+    height: 28px;
+    min-height: 28px;
+    padding: 3px 26px 3px 9px;
+    font-size: 10px !important;
+}
+
+/* Input pencarian di dalam dropdown kustom & select searchable tetap 13px */
+.dropdown-menu .form-control,
+.dropdown-menu input[type="search"],
+.dropdown-menu input[type="text"] {
+    font-size: 10px;
+    padding: 5px 9px;
+}
+
+/* Mobile: select tetap compact, tidak overflow */
+@media (max-width: 768px) {
+    select.form-select,
+    select:not([multiple]):not([size]) {
+        height: 34px;
+        min-height: 34px;
+        padding: 4px 28px 4px 9px;
+        font-size: 10px;
+    }
+
+    .table select.form-select,
+    .pkg-filter-form select,
+    [class*="-filter"] select.form-select {
+        height: 32px;
+        min-height: 32px;
+    }
+}

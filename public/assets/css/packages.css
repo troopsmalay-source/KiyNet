@@ -209,3 +209,87 @@ button.pkg-btn.pkg-btn--danger:hover, a.pkg-btn.pkg-btn--danger:hover { color: #
     .pkg-modal .modal-footer { flex-direction: column-reverse; }
     .pkg-modal .modal-footer .pkg-btn { width: 100%; }
 }
+
+/* ---------- Refit: header biru muda, stats berwarna, toolbar biru ---------- */
+.pkg-module .pkg-head {
+    margin-top: 4px;
+    border-color: #bfdbfe;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+}
+.pkg-module .pkg-head h2 { color: #102a43; }
+.pkg-module .pkg-head p:last-child { color: #334155; }
+
+/* Kartu statistik: garis atas + background sesuai warna masing-masing */
+.pkg-module .pkg-head { border-top: 3px solid #2563eb; }
+.pkg-module .pkg-stat--total { border-color: #ddd6fe; border-top: 3px solid #7c3aed; background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%); }
+.pkg-module .pkg-stat--active { border-color: #bbf7d0; border-top: 3px solid #16a34a; background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); }
+.pkg-module .pkg-stat--custom { border-color: #fde68a; border-top: 3px solid #d97706; background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); }
+.pkg-module .pkg-stat--inactive { border-color: #fecaca; border-top: 3px solid #dc2626; background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); }
+.pkg-module .pkg-stat--total .pkg-stat-body strong { color: #4c1d95; }
+.pkg-module .pkg-stat--active .pkg-stat-body strong { color: #14532d; }
+.pkg-module .pkg-stat--custom .pkg-stat-body strong { color: #78350f; }
+.pkg-module .pkg-stat--inactive .pkg-stat-body strong { color: #7f1d1d; }
+
+/* Toolbar: garis biru di atas kartu + background biru muda */
+.pkg-module .pkg-toolbar {
+    border-color: #bfdbfe;
+    border-top: 3px solid #2563eb;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+}
+.pkg-module .pkg-toolbar .pkg-search input,
+.pkg-module .pkg-toolbar .pkg-select select { border-color: #bfdbfe; }
+
+/* Dark mode */
+:root[data-theme="dark"] .pkg-module .pkg-head { border-top-color: #60a5fa; border-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+:root[data-theme="dark"] .pkg-module .pkg-stat--total { border-color: #5b21b6; border-top-color: #a78bfa; background: linear-gradient(135deg, #2e1065 0%, #4c1d95 100%); }
+:root[data-theme="dark"] .pkg-module .pkg-stat--active { border-color: #14532d; border-top-color: #4ade80; background: linear-gradient(135deg, #052e16 0%, #14532d 100%); }
+:root[data-theme="dark"] .pkg-module .pkg-stat--custom { border-color: #78350f; border-top-color: #fbbf24; background: linear-gradient(135deg, #451a03 0%, #78350f 100%); }
+:root[data-theme="dark"] .pkg-module .pkg-stat--inactive { border-color: #7f1d1d; border-top-color: #f87171; background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 100%); }
+:root[data-theme="dark"] .pkg-module .pkg-toolbar { border-top-color: #60a5fa; border-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+
+/* Dark mode: teks putih/terang agar terbaca di kartu gelap */
+:root[data-theme="dark"] .pkg-module .pkg-head p:last-child { color: #cbd5e1; }
+:root[data-theme="dark"] .pkg-module .pkg-stat--total .pkg-stat-body strong { color: #e9d5ff; }
+:root[data-theme="dark"] .pkg-module .pkg-stat--active .pkg-stat-body strong { color: #bbf7d0; }
+:root[data-theme="dark"] .pkg-module .pkg-stat--custom .pkg-stat-body strong { color: #fde68a; }
+:root[data-theme="dark"] .pkg-module .pkg-stat--inactive .pkg-stat-body strong { color: #fecaca; }
+:root[data-theme="dark"] .pkg-module .pkg-stat .pkg-stat-body span { color: #cbd5e1; }
+:root[data-theme="dark"] .pkg-module .pkg-toolbar .pkg-meta { color: #cbd5e1; }
+
+/* Header modal paket: sama seperti modal tambah pelanggan */
+#pkgFormModal .modal-header {
+    margin: 0 0 12px;
+    padding: 14px 44px 14px 20px;
+    border-bottom: 1px solid #bfdbfe;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    position: relative;
+}
+#pkgFormModal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
+#pkgFormModal .customer-form-header-card { padding: 0; border: 0; background: transparent; }
+#pkgFormModal .modal-title { color: #102a43; font-size: 15px; font-weight: 700; }
+#pkgFormModal .pkg-modal-sub { color: #64748b; }
+:root[data-theme="dark"] #pkgFormModal .modal-header { border-bottom-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+:root[data-theme="dark"] #pkgFormModal .modal-title { color: #f1f5f9; }
+:root[data-theme="dark"] #pkgFormModal .pkg-modal-sub { color: #94a3b8; }
+
+/* Kartu paket: garis biru di atas semua kartu */
+.pkg-module .pkg-card { border-top: 3px solid #2563eb; }
+:root[data-theme="dark"] .pkg-module .pkg-card { border-top-color: #60a5fa; }
+
+/* pkg-head, pkg-stats, pkg-toolbar dibungkus kartu mitra-page-card */
+.pkg-module .pkg-content-card { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.pkg-module .pkg-content-card .pkg-head { margin-top: 0; }
+[data-theme="dark"] .pkg-module .pkg-content-card { background: #1e293b; border-color: #334155; }
+
+/* Kartu pembungkus konten: putih di mode siang */
+.pkg-module .pkg-content-card { background: #ffffff; border-color: #e5eaf1; }
+[data-theme="dark"] .pkg-module .pkg-content-card { background: #1e293b; border-color: #334155; }
+
+/* Kembalikan padding asli pkg-head, pkg-stats, pkg-toolbar */
+.pkg-module .pkg-content-card .pkg-head { padding: 22px; }
+.pkg-module .pkg-content-card .pkg-stats { padding: 0; }
+.pkg-module .pkg-content-card .pkg-toolbar { padding: 16px; }
+@media (max-width: 620px) {
+    .pkg-module .pkg-content-card .pkg-head { padding: 17px; }
+}

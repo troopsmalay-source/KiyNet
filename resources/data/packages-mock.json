@@ -3,7 +3,7 @@
     "packages": [
         {
             "id": "PKG-001",
-            "nama": "KiNet Home 10",
+            "nama": "KiyNet Home 10",
             "kategori": "retail",
             "siklus_tagihan": "bulanan",
             "is_active": true,
@@ -29,7 +29,7 @@
         },
         {
             "id": "PKG-002",
-            "nama": "KiNet Home 20",
+            "nama": "KiyNet Home 20",
             "kategori": "retail",
             "siklus_tagihan": "bulanan",
             "is_active": true,
@@ -55,7 +55,7 @@
         },
         {
             "id": "PKG-003",
-            "nama": "KiNet Home 30",
+            "nama": "KiyNet Home 30",
             "kategori": "retail",
             "siklus_tagihan": "bulanan",
             "is_active": true,
@@ -81,7 +81,7 @@
         },
         {
             "id": "PKG-004",
-            "nama": "KiNet Bisnis 50",
+            "nama": "KiyNet Bisnis 50",
             "kategori": "bisnis",
             "siklus_tagihan": "bulanan",
             "is_active": true,
@@ -107,7 +107,7 @@
         },
         {
             "id": "PKG-005",
-            "nama": "KiNet Bisnis 100",
+            "nama": "KiyNet Bisnis 100",
             "kategori": "bisnis",
             "siklus_tagihan": "pascabayar",
             "is_active": true,
@@ -133,7 +133,7 @@
         },
         {
             "id": "PKG-006",
-            "nama": "KiNet Dedicated SOHO 100",
+            "nama": "KiyNet Dedicated SOHO 100",
             "kategori": "dedicated",
             "siklus_tagihan": "bulanan",
             "is_active": true,
@@ -159,7 +159,7 @@
         },
         {
             "id": "PKG-007",
-            "nama": "KiNet Mitra Reseller 30",
+            "nama": "KiyNet Mitra Reseller 30",
             "kategori": "mitra",
             "siklus_tagihan": "bulanan",
             "is_active": false,

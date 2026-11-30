@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\AddRequestId;
+use App\Http\Middleware\EnsureUserHasAnyPermission;
+use App\Http\Middleware\EnsureUserHasPermission;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Support\ApiExceptionRenderer;
 use Illuminate\Foundation\Application;
@@ -18,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+            'permission' => EnsureUserHasPermission::class,
+            'permission.any' => EnsureUserHasAnyPermission::class,
         ]);
 
         // Request correlation for every response, including 404s that never

@@ -16,6 +16,11 @@ use Carbon\CarbonInterface;
  * RADIUS customer deltas and RouterOS queue rates are separate measurements:
  * bytes come from accounting deltas, peak throughput from queue samples.
  * They are never summed together.
+ *
+ * A "day" is a calendar day in `network.accounting.timezone`
+ * (env NETWORK_USAGE_TIMEZONE, default Asia/Jakarta). Stored timestamps stay
+ * UTC; only the bucket boundaries and the `usage_date` key follow the
+ * configured timezone.
  */
 final class UsageRollupService
 {
@@ -29,10 +34,38 @@ final class UsageRollupService
         return $this->calculationVersion ?? (int) config('network.accounting.calculation_version', 1);
     }
 
+    private function timezone(): string
+    {
+        return IntervalAllocator::timezone();
+    }
+
+    /**
+     * Day bounds in the configured timezone, plus the UTC instants used for
+     * querying stored timestamps and the usage_date key.
+     *
+     * @return array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, key: string}
+     */
+    private function dayBounds(CarbonInterface $date): array
+    {
+        $tz = $this->timezone();
+        $start = CarbonImmutable::parse($date->format('Y-m-d'), $tz)->startOfDay();
+        $end = $start->addDay();
+
+        return [
+            'start' => $start,
+            'end' => $end,
+            'start_utc' => $start->utc(),
+            'end_utc' => $end->utc(),
+            'key' => $start->toDateString(),
+        ];
+    }
+
     public function rollupCustomerDay(int $customerId, CarbonInterface $date): ?CustomerUsageDaily
     {
-        $dayStart = CarbonImmutable::parse($date)->utc()->startOfDay();
-        $dayEnd = $dayStart->addDay();
+        $day = $this->dayBounds($date);
+        $dayStart = $day['start_utc'];
+        $dayEnd = $day['end_utc'];
+        $dayKey = $day['key'];
 
         $sessions = RadiusSession::query()
             ->where('customer_id', $customerId)
@@ -66,7 +99,7 @@ final class UsageRollupService
                 ->get();
 
             // The first sample after this day closes an interval that may have
-            // started before midnight; its day share belongs to this rollup.
+            // started before the boundary; its day share belongs to this rollup.
             $nextAfterDay = RadiusAccountingSample::query()
                 ->where('radius_session_id', $session->id)
                 ->where('sampled_at', '>=', $dayEnd)
@@ -97,14 +130,13 @@ final class UsageRollupService
                         ? CarbonImmutable::instance($previousAt)
                         : $sampleAt;
                     $deltaTotal = (int) $sample->input_delta_bytes + (int) $sample->output_delta_bytes;
-                    $dayKey = $dayStart->toDateString();
 
                     if ($intervalStart->lessThan($sampleAt)) {
-                        $byDate = IntervalAllocator::split($intervalStart, $sampleAt, $deltaTotal);
+                        $byDate = IntervalAllocator::split($intervalStart, $sampleAt, $deltaTotal, $this->timezone());
 
                         $coveredSeconds += $byDate[$dayKey]['seconds'] ?? 0;
 
-                        // A midnight-straddling interval is a proportional
+                        // A day-boundary-straddling interval is a proportional
                         // assumption for every day it touches.
                         if ($byDate[$dayKey]['estimated'] ?? false) {
                             $estimated = true;
@@ -142,14 +174,14 @@ final class UsageRollupService
         if ($sampleCount === 0) {
             CustomerUsageDaily::query()
                 ->where('customer_id', $customerId)
-                ->whereDate('usage_date', $dayStart->toDateString())
+                ->whereDate('usage_date', $dayKey)
                 ->delete();
 
             return null;
         }
 
         return CustomerUsageDaily::query()->updateOrCreate(
-            ['customer_id' => $customerId, 'usage_date' => $dayStart->toDateString()],
+            ['customer_id' => $customerId, 'usage_date' => $dayKey],
             [
                 'partner_id' => $partnerId,
                 'upload_bytes' => $upload,
@@ -166,24 +198,24 @@ final class UsageRollupService
 
     public function rollupPartnerDay(int $partnerId, CarbonInterface $date): ?PartnerUsageDaily
     {
-        $day = CarbonImmutable::parse($date)->utc()->startOfDay();
-        $dayEnd = $day->addDay();
+        $day = $this->dayBounds($date);
+        $dayKey = $day['key'];
 
         $customers = CustomerUsageDaily::query()
             ->where('partner_id', $partnerId)
-            ->whereDate('usage_date', $day->toDateString())
+            ->whereDate('usage_date', $dayKey)
             ->get();
 
         $queueSamples = RouterQueueSample::query()
             ->where('partner_id', $partnerId)
-            ->where('sampled_at', '>=', $day)
-            ->where('sampled_at', '<', $dayEnd)
+            ->where('sampled_at', '>=', $day['start_utc'])
+            ->where('sampled_at', '<', $day['end_utc'])
             ->get();
 
         if ($customers->isEmpty() && $queueSamples->isEmpty()) {
             PartnerUsageDaily::query()
                 ->where('partner_id', $partnerId)
-                ->whereDate('usage_date', $day->toDateString())
+                ->whereDate('usage_date', $dayKey)
                 ->delete();
 
             return null;
@@ -213,7 +245,7 @@ final class UsageRollupService
         $peakUp = $queueSamples->isEmpty() ? null : round($queueSamples->max('current_rate_up_bps') / 1_000_000, 3);
 
         return PartnerUsageDaily::query()->updateOrCreate(
-            ['partner_id' => $partnerId, 'usage_date' => $day->toDateString()],
+            ['partner_id' => $partnerId, 'usage_date' => $dayKey],
             [
                 'upload_bytes' => $upload,
                 'download_bytes' => $download,

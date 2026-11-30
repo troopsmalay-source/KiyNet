@@ -15,7 +15,7 @@
         </nav>
 
         <section class="paket-page-card">
-            <x-page-heading title="Paket Internet" description="Kelola pilihan paket, kecepatan, dan harga layanan KiNet.">
+            <x-page-heading title="Paket Internet" description="Kelola pilihan paket, kecepatan, harga, promo, dan komisi mitra.">
                 <a class="btn btn-primary" href="{{ route('admin.paket.create') }}"><i class="bi bi-plus-lg"></i> Tambah paket</a>
             </x-page-heading>
 
@@ -36,8 +36,8 @@
                     <i class="bi bi-arrow-up-right paket-summary-arrow" aria-hidden="true"></i>
                 </button>
                 <div class="paket-summary-card paket-summary-total">
-                    <span class="paket-summary-icon is-purple"><i class="bi bi-person-lines-fill"></i></span>
-                    <span class="paket-summary-copy"><span>Total langganan</span><strong>{{ number_format($summary['subscriptions'], 0, ',', '.') }}</strong><small>Langganan tercatat</small></span>
+                    <span class="paket-summary-icon is-purple"><i class="bi bi-tag"></i></span>
+                    <span class="paket-summary-copy"><span>Paket promo</span><strong>{{ number_format($summary['promo'], 0, ',', '.') }}</strong><small>Promo sedang berjalan</small></span>
                 </div>
             </section>
 
@@ -58,7 +58,7 @@
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle js-data-table paket-table" data-server-side="true" data-table-type="paket" data-ajax-url="{{ route('admin.paket.index') }}">
-                        <thead><tr><th>Kode paket</th><th>Nama paket</th><th>Unduh</th><th>Unggah</th><th>Harga/bulan</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+                        <thead><tr><th></th><th>Kode paket</th><th>Nama paket</th><th>Unduh</th><th>Unggah</th><th>Harga/bulan</th><th>Promo</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
                         <tbody></tbody>
                     </table>
                 </div>

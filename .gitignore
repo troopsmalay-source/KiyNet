@@ -27,3 +27,9 @@ Thumbs.db
 screenshot-*.png
 billing-*.png
 cst-*.png
+
+# Backup deploy VPS (arsip tar.gz, jangan di-commit)
+/backups/
+
+# Database backups (jangan commit dump berisi data)
+database/backups/*.dump

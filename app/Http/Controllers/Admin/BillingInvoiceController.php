@@ -4,20 +4,52 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Support\BillingInvoiceRepository;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BillingInvoiceController extends Controller
 {
     public function __construct(private readonly BillingInvoiceRepository $repository) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $filters = $request->only(['q', 'status', 'tipe', 'periode', 'dari', 'sampai']);
+
+        if ($request->ajax()) {
+            $rows = $this->repository->filter($filters);
+            $search = mb_strtolower(trim((string) ($filters['q'] ?? '')));
+
+            if ($search !== '') {
+                $rows = $rows->filter(fn (array $row) => str_contains(
+                    mb_strtolower($row['no_invoice'].' '.$row['nama'].' '.$row['no_cst'].' '.$row['paket'].' '.($row['mitra'] ?? '').' '.($row['kode_mitra'] ?? '')),
+                    $search,
+                ))->values();
+            }
+
+            return response()->json([
+                'draw' => (int) $request->input('draw', 1),
+                'recordsTotal' => $rows->count(),
+                'recordsFiltered' => $rows->count(),
+                'data' => $rows->slice((int) $request->input('start', 0), (int) $request->input('length', 10))->values()->map(function (array $row) {
+                    $eff = $this->repository->effectiveStatus($row);
+
+                    return $row + [
+                        'eff_status' => $eff,
+                        'status_label' => BillingInvoiceRepository::LABEL_STATUS[$eff] ?? $eff,
+                        'tipe_label' => BillingInvoiceRepository::TIPE_LABEL[$row['tipe']] ?? $row['tipe'],
+                        'terbit_label' => Carbon::parse($row['tanggal_terbit'])->translatedFormat('d M Y'),
+                        'jatuh_label' => Carbon::parse($row['tanggal_jatuh_tempo'])->translatedFormat('d M Y'),
+                        'show_url' => route('admin.billing.show', $row['no_invoice']),
+                    ];
+                })->all(),
+            ]);
+        }
+
         $invoices = $this->repository->filter($filters);
         $perPage = (int) $request->query('per_page', 10);
         $perPage = in_array($perPage, [5, 10, 25, 50], true) ? $perPage : 10;
@@ -42,6 +74,9 @@ class BillingInvoiceController extends Controller
             'periodes' => $this->repository->all()->pluck('periode')->unique()->sortDesc()->values(),
             'customers' => $this->repository->customers(),
             'routers' => $this->repository->routers(),
+            'batchTargets' => $this->repository->batchTargetOptions(),
+            // Koleksi penuh tagihan belum lunas untuk modal Pengingat WA (bukan hanya halaman aktif).
+            'waInvoices' => $this->repository->filter(['status' => 'piutang']),
             'now' => now(),
         ]);
     }
@@ -66,7 +101,7 @@ class BillingInvoiceController extends Controller
 
         return redirect()
             ->route('admin.billing.show', $invoice['no_invoice'])
-            ->with('success', 'Invoice '.$invoice['no_invoice'].' untuk '.$invoice['nama'].' berhasil dibuat (mode demo).');
+            ->with('success', 'Invoice '.$invoice['no_invoice'].' untuk '.$invoice['nama'].' berhasil dibuat.');
     }
 
     public function recordPayment(Request $request, string $noInvoice): RedirectResponse
@@ -132,7 +167,7 @@ class BillingInvoiceController extends Controller
             ->with('success', "Generate massal selesai: {$result['created']} lembar invoice untuk periode ".$data['periode'].' (total '.$this->rupiah($result['total']).').');
     }
 
-    public function previewBatch(Request $request): \Illuminate\Http\JsonResponse
+    public function previewBatch(Request $request): JsonResponse
     {
         $periode = $request->validate(['periode' => ['required', 'date_format:Y-m']])['periode'];
         $targetRouter = (string) $request->input('target', 'all');
@@ -155,7 +190,7 @@ class BillingInvoiceController extends Controller
         ]);
     }
 
-    public function sendWaReminder(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function sendWaReminder(Request $request): RedirectResponse|JsonResponse
     {
         $noInvoice = (string) $request->input('no_invoice');
         $template = $request->input('template');
@@ -183,7 +218,7 @@ class BillingInvoiceController extends Controller
             ->with('wa_link', $waLink);
     }
 
-    public function exportCsv(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportCsv(Request $request): StreamedResponse
     {
         $filters = $request->only(['q', 'status', 'tipe', 'periode', 'dari', 'sampai']);
         $rows = $this->repository->filter($filters);
@@ -191,14 +226,14 @@ class BillingInvoiceController extends Controller
         $callback = function () use ($rows) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, [
-                'No Invoice', 'No CST', 'Nama', 'No HP', 'Tipe', 'Paket', 'Periode',
+                'No Invoice', 'No CST', 'Nama', 'Mitra', 'Kode Mitra', 'No HP', 'Tipe', 'Paket', 'Periode',
                 'Terbit', 'Jatuh Tempo', 'Subtotal', 'Diskon', 'Biaya Admin', 'PPN', 'Total',
                 'Status', 'Metode', 'Tanggal Bayar',
             ]);
 
             foreach ($rows as $row) {
                 fputcsv($handle, [
-                    $row['no_invoice'], $row['no_cst'], $row['nama'], $row['no_hp'],
+                    $row['no_invoice'], $row['no_cst'], $row['nama'], $row['mitra'] ?? '', $row['kode_mitra'] ?? '', $row['no_hp'],
                     BillingInvoiceRepository::TIPE_LABEL[$row['tipe']] ?? $row['tipe'], $row['paket'], $row['periode'],
                     $row['tanggal_terbit'], $row['tanggal_jatuh_tempo'],
                     $row['subtotal'], $row['diskon'], $row['biaya_admin'], $row['ppn'], $row['total'],
@@ -234,18 +269,18 @@ class BillingInvoiceController extends Controller
                 ."Tagihan Anda sebesar *{$total}* (No. Invoice *{$noInvoice}*) akan jatuh tempo pada *{$jatuhTempo}*.\n\n"
                 ."Pembayaran dapat dilakukan melalui:\n{$rekening}\n\n"
                 ."Detail tagihan: {$link}\n\n"
-                ."Terima kasih 🙏",
+                .'Terima kasih 🙏',
             'hari_h' => "Yth. *{$nama}*, hari ini adalah batas akhir pembayaran tagihan internet Anda "
                 ."sebesar *{$total}* (Invoice *{$noInvoice}*).\n\n"
                 ."Mohon segera lakukan pembayaran sebelum *{$jatuhTempo}* pukul 23.59 untuk menghindari penundaan layanan.\n\n"
                 ."Pembayaran: {$rekening}\nBayar online: {$link}\n\n"
-                ."Terima kasih.",
+                .'Terima kasih.',
             default => "Yth. *{$nama}*, tagihan internet Anda sebesar *{$total}* (Invoice *{$noInvoice}*) "
                 ."telah melewati jatuh tempo pada *{$jatuhTempo}*.\n\n"
-                ."Mohon segera lunasi tagihan. Apabila tidak ada pembayaran hingga 3 hari ke depan, "
+                .'Mohon segera lunasi tagihan. Apabila tidak ada pembayaran hingga 3 hari ke depan, '
                 ."layanan akan *otomatis diisolir* pada MikroTik.\n\n"
                 ."Pembayaran: {$rekening}\nBayar online: {$link}\n\n"
-                ."Terima kasih.",
+                .'Terima kasih.',
         };
     }
 

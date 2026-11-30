@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Billing\Services\InvoiceBalanceService;
+use App\Domain\Billing\Services\PaymentGatewayRegistry;
 use App\Http\Controllers\Controller;
 use App\Models\PaymentRefund;
 use App\Models\Pembayaran;
@@ -48,7 +49,7 @@ class PaymentController extends Controller
         );
     }
 
-    public function intent(Request $request, int $invoice): JsonResponse
+    public function intent(Request $request, int $invoice, PaymentGatewayRegistry $gateways): JsonResponse
     {
         Gate::authorize('payment.create');
 
@@ -91,9 +92,10 @@ class PaymentController extends Controller
             throw new HttpException(422, 'Payment amount exceeds the outstanding balance.');
         }
 
-        $payment = DB::transaction(function () use ($request, $model, $data, $amount, $key): Pembayaran {
+        $payment = DB::transaction(function () use ($request, $model, $data, $amount, $key, $gateways): Pembayaran {
             $payment = Pembayaran::create([
                 'tagihan_id' => $model->id,
+                'payment_gateway_id' => $gateways->idFor($data['method']),
                 'metode' => $data['method'],
                 'nominal' => $amount,
                 'nomor_referensi' => 'PAY-'.now()->format('ymd').'-'.Str::upper(Str::random(8)),

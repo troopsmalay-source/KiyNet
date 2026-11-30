@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cakupan Tabel Database — Agent A</title>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; background: #f5f7fb; color: #0f172a; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p.sub { margin: 0 0 20px; color: #64748b; font-size: 13px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
+    .card .label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #64748b; font-weight: 600; }
+    .card .value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    h2 { font-size: 15px; margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .table-wrap { overflow-x: auto; border-radius: 10px; }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; font-size: 13px; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #eef2f7; vertical-align: top; }
+    th { background: #f8fafc; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #475569; }
+    tr:last-child td { border-bottom: none; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .pill.done { background: #dcfce7; color: #166534; }
+    .pill.readonly { background: #e0e7ff; color: #3730a3; }
+    .pill.partial { background: #fef3c7; color: #92400e; }
+    .pill.os { background: #e2e8f0; color: #334155; }
+    .note { color: #475569; }
+    footer { margin-top: 24px; font-size: 12px; color: #94a3b8; }
+    @media (max-width: 900px) {
+        thead { display: none; }
+        table, tbody, tr, td { display: block; width: auto; }
+        .table-wrap { overflow: visible; }
+        table { min-width: 0; border: none; background: none; }
+        tr { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
+        td { border: none; padding: 3px 0; }
+        td::before { content: attr(data-label); display: inline-block; min-width: 92px; color: #64748b; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; font-weight: 600; }
+        td.num { text-align: left; }
+    }
+</style>
+</head>
+<body>
+<h1>Cakupan Tabel Database</h1>
+<p class="sub">DB <code>kinet_ebilling</code> · 46 tabel · 15 November 2026 20:59 · hanya Agent A yang dinilai</p>
+
+<div class="cards">
+            <div class="card">
+            <div class="label">Agent A — Selesai (dipakai kode &amp; berjalan)</div>
+            <div class="value" style="color: #16a34a">25 tabel</div>
+        </div>
+            <div class="card">
+            <div class="label">Agent A — Belum / belum terpakai</div>
+            <div class="value" style="color: #f59e0b">0 tabel</div>
+        </div>
+            <div class="card">
+            <div class="label">Agent B — Di luar cakupan Agent A (tidak disentuh)</div>
+            <div class="value" style="color: #64748b">13 tabel</div>
+        </div>
+            <div class="card">
+            <div class="label">Framework Laravel</div>
+            <div class="value" style="color: #94a3b8">8 tabel</div>
+        </div>
+    </div>
+
+    <h2><span class="dot" style="background: #16a34a"></span>Agent A — Selesai (dipakai kode &amp; berjalan) — 25 tabel</h2>
+        <div class="table-wrap">
+    <table>
+        <thead>
+            <tr><th>Tabel</th><th class="num">Baris</th><th class="num">Kolom</th><th>Pemilik</th><th>Status</th><th>Catatan</th></tr>
+        </thead>
+        <tbody>
+                    <tr>
+                <td data-label="Tabel"><code>activity_logs</code></td>
+                <td class="num" data-label="Baris">1</td>
+                <td class="num" data-label="Kolom">9</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Audit log + riwayat invoice di halaman Billing</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>invoice</code></td>
+                <td class="num" data-label="Baris">4</td>
+                <td class="num" data-label="Kolom">8</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Dokumen invoice: nomor, tanggal terbit, file PDF, status terbit/batal</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>invoice_access_tokens</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">9</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Token portal invoice publik</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>langganan</code></td>
+                <td class="num" data-label="Baris">4</td>
+                <td class="num" data-label="Kolom">16</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Subscription lifecycle + outbox network</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>mitra</code></td>
+                <td class="num" data-label="Baris">5</td>
+                <td class="num" data-label="Kolom">11</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Data Mitra (CRUD web + API /partners)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>notification_attempts</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">7</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Percobaan kirim notifikasi</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>notification_outbox</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">15</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Outbox notifikasi (invoice_created)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>paket_internet</code></td>
+                <td class="num" data-label="Baris">4</td>
+                <td class="num" data-label="Kolom">10</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Katalog paket web + API</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>partner_bandwidth_contract_events</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">11</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Riwayat perubahan kontrak (API kapasitas)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>partner_bandwidth_contracts</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">11</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Kontrak wholesale mitra (API)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>payment_gateway</code></td>
+                <td class="num" data-label="Baris">3</td>
+                <td class="num" data-label="Kolom">8</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Registry kanal bayar (PaymentGatewayRegistry) + seeder QRIS/VA/manual</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>payment_refunds</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">10</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Refund append-only (API)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>payment_webhook_logs</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">10</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Webhook provider (idempotency event)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>pelanggan</code></td>
+                <td class="num" data-label="Baris">4</td>
+                <td class="num" data-label="Kolom">15</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Customer CRUD web + API</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>pembayaran</code></td>
+                <td class="num" data-label="Baris">2</td>
+                <td class="num" data-label="Kolom">16</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Pembayaran + pelunasan halaman Billing</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>pengingat_tagihan</code></td>
+                <td class="num" data-label="Baris">1</td>
+                <td class="num" data-label="Kolom">10</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Log kirim pengingat WhatsApp per invoice (kanal, tujuan, status)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>platform_settings</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">6</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Halaman Pengaturan Sistem</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>roles</code></td>
+                <td class="num" data-label="Baris">3</td>
+                <td class="num" data-label="Kolom">5</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Legacy role mapping (super_admin, admin, mitra, cst_internal)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>subscription_events</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">10</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Riwayat transisi langganan (API)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>tagihan</code></td>
+                <td class="num" data-label="Baris">4</td>
+                <td class="num" data-label="Kolom">24</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">INVOICE KANONIK — /admin/billing kini 100% dari tabel ini</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>tagihan_detail</code></td>
+                <td class="num" data-label="Baris">4</td>
+                <td class="num" data-label="Kolom">8</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Line item / snapshot harga invoice</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>tax_categories</code></td>
+                <td class="num" data-label="Baris">3</td>
+                <td class="num" data-label="Kolom">7</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Kategori pajak (seeder)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>tax_submission_items</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">6</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Rincian item submission pajak</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>tax_submissions</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">13</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Submission pajak mitra + review petugas (API)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>users</code></td>
+                <td class="num" data-label="Baris">3</td>
+                <td class="num" data-label="Kolom">11</td>
+                <td data-label="Pemilik">Agent A</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Login, role_id, mitra_id, is_active</td>
+            </tr>
+                </tbody>
+    </table>
+    </div>
+        <h2><span class="dot" style="background: #f59e0b"></span>Agent A — Belum / belum terpakai — 0 tabel</h2>
+            <p class="sub" style="margin:0 0 6px">Tidak ada tabel pada kategori ini.</p>
+        <h2><span class="dot" style="background: #64748b"></span>Agent B — Di luar cakupan Agent A (tidak disentuh) — 13 tabel</h2>
+        <div class="table-wrap">
+    <table>
+        <thead>
+            <tr><th>Tabel</th><th class="num">Baris</th><th class="num">Kolom</th><th>Pemilik</th><th>Status</th><th>Catatan</th></tr>
+        </thead>
+        <tbody>
+                    <tr>
+                <td data-label="Tabel"><code>customer_usage_daily</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">14</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Rollup pemakaian pelanggan</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>mikrotik_logs</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">9</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Log integrasi MikroTik</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>nas_devices</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">19</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">RADIUS NAS projection (Agent B)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>network_access_assignments</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">16</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Assignment profil per langganan</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>network_access_profiles</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">12</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Profil akses jaringan</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>network_policy_audits</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">16</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Audit perubahan policy jaringan</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>partner_usage_daily</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">13</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Rollup pemakaian mitra</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>pelanggan_router</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">10</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill readonly">Selesai (read-only)</span>
+                </td>
+                <td class="note" data-label="Catatan">Pemetaan pelanggan→router (Agent B). Agent A baca untuk POP/prorata</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>radius_accounting_samples</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">19</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Sample accounting (dedupe delta)</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>radius_sessions</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">22</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Sesi RADIUS</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>radius_sync_outbox</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">18</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Outbox sinkronisasi RADIUS</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>router_queue_samples</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">13</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Sampling queue/throughput router</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>routers</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">14</td>
+                <td data-label="Pemilik">Agent B</td>
+                <td data-label="Status">
+                                        <span class="pill readonly">Selesai (read-only)</span>
+                </td>
+                <td class="note" data-label="Catatan">Router/NAS (Agent B). Agent A hanya membaca nama/lokasi</td>
+            </tr>
+                </tbody>
+    </table>
+    </div>
+        <h2><span class="dot" style="background: #94a3b8"></span>Framework Laravel — 8 tabel</h2>
+        <div class="table-wrap">
+    <table>
+        <thead>
+            <tr><th>Tabel</th><th class="num">Baris</th><th class="num">Kolom</th><th>Pemilik</th><th>Status</th><th>Catatan</th></tr>
+        </thead>
+        <tbody>
+                    <tr>
+                <td data-label="Tabel"><code>cache</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">3</td>
+                <td data-label="Pemilik">Framework</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Cache store</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>cache_locks</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">3</td>
+                <td data-label="Pemilik">Framework</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Cache lock</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>failed_jobs</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">7</td>
+                <td data-label="Pemilik">Framework</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Job gagal</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>job_batches</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">10</td>
+                <td data-label="Pemilik">Framework</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Batch job</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>jobs</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">7</td>
+                <td data-label="Pemilik">Framework</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Queue job</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>migrations</code></td>
+                <td class="num" data-label="Baris">10</td>
+                <td class="num" data-label="Kolom">3</td>
+                <td data-label="Pemilik">Framework</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Riwayat migrasi</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>password_reset_tokens</code></td>
+                <td class="num" data-label="Baris">0</td>
+                <td class="num" data-label="Kolom">3</td>
+                <td data-label="Pemilik">Framework</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Bawaan Laravel Breeze</td>
+            </tr>
+                    <tr>
+                <td data-label="Tabel"><code>sessions</code></td>
+                <td class="num" data-label="Baris">9</td>
+                <td class="num" data-label="Kolom">6</td>
+                <td data-label="Pemilik">Framework</td>
+                <td data-label="Status">
+                                        <span class="pill done">Selesai</span>
+                </td>
+                <td class="note" data-label="Catatan">Session guard web</td>
+            </tr>
+                </tbody>
+    </table>
+    </div>
+    
+<footer>Dibuat dari introspeksi langsung <code>information_schema</code> + peta pemakaian kode. Skema Agent B hanya dibaca, tidak diubah.</footer>
+</body>
+</html>

@@ -5,11 +5,15 @@ info:
   description: >-
     Contract-first API for KikiNet ISP Billing and Partner Management.
     Tenant authorization is derived server-side from the authenticated principal.
+
+    AuthStrategy 1.1: the implemented API runs on the first-party Laravel
+    session cookie (see docs/FOUNDATION_CONTRACTS.md §2). `SanctumBearer` is
+    declared for the deferred token migration and is not accepted today.
 servers:
   - url: https://api.example.invalid/api/v1
     description: Replace with deployment API base URL.
 security:
-  - SanctumBearer: []
+  - SessionCookie: []
 tags:
   - name: Identity
   - name: Partners
@@ -21,6 +25,8 @@ tags:
   - name: Public Invoice
   - name: Network
   - name: Tax
+  - name: Reports
+  - name: Integrations
   - name: Webhooks
 paths:
   /me:
@@ -143,6 +149,30 @@ paths:
       responses:
         '201': {$ref: '#/components/responses/Package'}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /internet-packages/{packageId}:
+    get:
+      tags: [Catalog]
+      summary: Read one package
+      parameters:
+        - {$ref: '#/components/parameters/PackageId'}
+      responses:
+        '200': {$ref: '#/components/responses/Package'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Catalog]
+      summary: Update package (central permission only)
+      parameters:
+        - {$ref: '#/components/parameters/PackageId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PackageWrite'}
+      responses:
+        '200': {$ref: '#/components/responses/Package'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
   /subscriptions:
     get:
       tags: [Subscriptions]
@@ -367,12 +397,368 @@ paths:
       responses:
         '201': {$ref: '#/components/responses/TaxSubmission'}
         '422': {$ref: '#/components/responses/ValidationError'}
+  /partners/{partnerId}/users:
+    get:
+      tags: [Partners]
+      summary: List staff accounts of one partner
+      parameters:
+        - {$ref: '#/components/parameters/PartnerId'}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PerPage'}
+      responses:
+        '200': {$ref: '#/components/responses/ObjectList'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      tags: [Partners]
+      summary: Create staff account inside one partner tenant
+      parameters:
+        - {$ref: '#/components/parameters/PartnerId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PartnerUserCreate'}
+      responses:
+        '201': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /partners/{partnerId}/users/{partnerUserId}:
+    patch:
+      tags: [Partners]
+      summary: Update staff account of one partner
+      parameters:
+        - {$ref: '#/components/parameters/PartnerId'}
+        - {$ref: '#/components/parameters/PartnerUserId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PartnerUserUpdate'}
+      responses:
+        '200': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /partners/{partnerId}/bandwidth-contracts:
+    get:
+      tags: [Partners]
+      summary: List wholesale bandwidth contracts of a partner
+      parameters:
+        - {$ref: '#/components/parameters/PartnerId'}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PerPage'}
+      responses:
+        '200': {$ref: '#/components/responses/ObjectList'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      tags: [Partners]
+      summary: Create wholesale bandwidth contract (commercial data only)
+      parameters:
+        - {$ref: '#/components/parameters/PartnerId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BandwidthContractCreate'}
+      responses:
+        '201': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /partners/{partnerId}/bandwidth-contracts/{contractId}:
+    patch:
+      tags: [Partners]
+      summary: Update wholesale contract terms
+      parameters:
+        - {$ref: '#/components/parameters/PartnerId'}
+        - {$ref: '#/components/parameters/ContractId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BandwidthContractUpdate'}
+      responses:
+        '200': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /partners/{partnerId}/bandwidth-contracts/{contractId}/capacity-change-requests:
+    post:
+      tags: [Partners]
+      summary: Request a capacity change, awaiting central approval
+      parameters:
+        - {$ref: '#/components/parameters/PartnerId'}
+        - {$ref: '#/components/parameters/ContractId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CapacityChangeRequestCreate'}
+      responses:
+        '201': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /customers/{customerId}/transfer:
+    post:
+      tags: [Customers]
+      summary: Transfer a customer to another partner (central only, audited)
+      parameters:
+        - {$ref: '#/components/parameters/CustomerId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CustomerTransfer'}
+      responses:
+        '200': {$ref: '#/components/responses/Customer'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /subscriptions/{subscriptionId}:
+    get:
+      tags: [Subscriptions]
+      summary: Read one subscription in authorized scope
+      parameters:
+        - {$ref: '#/components/parameters/SubscriptionId'}
+      responses:
+        '200': {$ref: '#/components/responses/Subscription'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Subscriptions]
+      summary: Update billing day, grace period or router profile
+      parameters:
+        - {$ref: '#/components/parameters/SubscriptionId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionUpdate'}
+      responses:
+        '200': {$ref: '#/components/responses/Subscription'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /subscriptions/{subscriptionId}/activate:
+    post:
+      tags: [Subscriptions]
+      summary: Activate a pending subscription and queue the network projection
+      parameters:
+        - {$ref: '#/components/parameters/SubscriptionId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionAction'}
+      responses:
+        '200': {$ref: '#/components/responses/Subscription'}
+        '202': {$ref: '#/components/responses/NetworkCommandAccepted'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /subscriptions/{subscriptionId}/change-package:
+    post:
+      tags: [Subscriptions]
+      summary: Schedule a package change with immutable price snapshot
+      parameters:
+        - {$ref: '#/components/parameters/SubscriptionId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionChangePackage'}
+      responses:
+        '200': {$ref: '#/components/responses/Subscription'}
+        '202': {$ref: '#/components/responses/NetworkCommandAccepted'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /invoices/{invoiceId}/void:
+    post:
+      tags: [Billing]
+      summary: Void an invoice (append-only reason, central permission)
+      parameters:
+        - {$ref: '#/components/parameters/InvoiceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VoidRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/Invoice'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /invoices/{invoiceId}/access-tokens:
+    post:
+      tags: [Public Invoice]
+      summary: Issue a public access token, returned once
+      parameters:
+        - {$ref: '#/components/parameters/InvoiceId'}
+      responses:
+        '201': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /invoice-access-tokens/{tokenId}:
+    delete:
+      tags: [Public Invoice]
+      summary: Revoke a public access token
+      parameters:
+        - {$ref: '#/components/parameters/TokenId'}
+      responses:
+        '204': {description: Token revoked}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /payments:
+    get:
+      tags: [Payments]
+      summary: List payments in authorized scope
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PerPage'}
+      responses:
+        '200': {$ref: '#/components/responses/ObjectList'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /payments/{paymentId}/refunds:
+    post:
+      tags: [Payments]
+      summary: Record a refund request (append-only)
+      parameters:
+        - {$ref: '#/components/parameters/PaymentId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RefundCreate'}
+      responses:
+        '201': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /payments/{paymentId}/reconcile:
+    post:
+      tags: [Payments]
+      summary: Mark a pending payment as reconciled after provider confirmation
+      parameters:
+        - {$ref: '#/components/parameters/PaymentId'}
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReconcileRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /tax/submissions/{submissionId}:
+    get:
+      tags: [Tax]
+      summary: Read one tax submission in authorized scope
+      parameters:
+        - {$ref: '#/components/parameters/SubmissionId'}
+      responses:
+        '200': {$ref: '#/components/responses/TaxSubmission'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Tax]
+      summary: Update a draft tax submission (owner only)
+      parameters:
+        - {$ref: '#/components/parameters/SubmissionId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaxSubmissionUpdate'}
+      responses:
+        '200': {$ref: '#/components/responses/TaxSubmission'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /tax/submissions/{submissionId}/submit:
+    post:
+      tags: [Tax]
+      summary: Submit a draft for officer review
+      parameters:
+        - {$ref: '#/components/parameters/SubmissionId'}
+      responses:
+        '200': {$ref: '#/components/responses/TaxSubmission'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /tax/submissions/{submissionId}/review:
+    post:
+      tags: [Tax]
+      summary: Officer approves, rejects or requests changes
+      parameters:
+        - {$ref: '#/components/parameters/SubmissionId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaxReviewRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/TaxSubmission'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /reports/billing:
+    get:
+      tags: [Reports]
+      summary: Billing totals for the authorized scope
+      parameters:
+        - name: period
+          in: query
+          schema: {type: string, pattern: '^[0-9]{4}-[0-9]{2}$'}
+      responses:
+        '200': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /reports/partners/{partnerId}/tax:
+    get:
+      tags: [Reports]
+      summary: Tax report of one partner (officer or own tenant)
+      parameters:
+        - {$ref: '#/components/parameters/PartnerId'}
+        - name: period
+          in: query
+          schema: {type: string, pattern: '^[0-9]{4}-[0-9]{2}$'}
+      responses:
+        '200': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /audit-logs:
+    get:
+      tags: [Reports]
+      summary: Privileged-change audit trail, central only
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PerPage'}
+      responses:
+        '200': {$ref: '#/components/responses/ObjectList'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /integrations/whatsapp/test:
+    post:
+      tags: [Integrations]
+      summary: Send a test message through the WhatsApp adapter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WhatsAppTestRequest'}
+      responses:
+        '202': {$ref: '#/components/responses/Object'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/IntegrationUnavailable'}
 components:
   securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: SESSION_COOKIE
+      description: >-
+        First-party Laravel session cookie (AuthStrategy 1.0). The cookie name
+        is config('session.cookie') for the deployment; CSRF protection applies
+        to state-changing requests.
     SanctumBearer:
       type: http
       scheme: bearer
       bearerFormat: Sanctum token
+      description: Declared for the deferred token migration; not accepted yet.
   parameters:
     Page:
       name: page
@@ -407,6 +793,36 @@ components:
       in: path
       required: true
       schema: {type: string}
+    PackageId:
+      name: packageId
+      in: path
+      required: true
+      schema: {type: integer}
+    PartnerUserId:
+      name: partnerUserId
+      in: path
+      required: true
+      schema: {type: integer}
+    ContractId:
+      name: contractId
+      in: path
+      required: true
+      schema: {type: integer}
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema: {type: integer}
+    SubmissionId:
+      name: submissionId
+      in: path
+      required: true
+      schema: {type: integer}
+    TokenId:
+      name: tokenId
+      in: path
+      required: true
+      schema: {type: integer}
   schemas:
     Meta:
       type: object
@@ -601,6 +1017,112 @@ components:
         declared_base_idr: {type: integer, minimum: 0}
         declared_tax_idr: {type: integer, minimum: 0}
         reference_number: {type: [string, 'null']}
+    PartnerUserCreate:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: {type: string, maxLength: 150}
+        email: {type: string, format: email, maxLength: 255}
+        password: {type: string, minLength: 8}
+        is_active: {type: boolean}
+    PartnerUserUpdate:
+      type: object
+      properties:
+        name: {type: string, maxLength: 150}
+        email: {type: string, format: email, maxLength: 255}
+        password: {type: [string, 'null'], minLength: 8}
+        is_active: {type: boolean}
+    BandwidthContractCreate:
+      type: object
+      required: [committed_mbps, price_idr_per_mbps, starts_at, status]
+      properties:
+        committed_mbps: {type: integer, minimum: 1}
+        price_idr_per_mbps: {type: integer, minimum: 0}
+        starts_at: {type: string, format: date}
+        ends_at: {type: [string, 'null'], format: date}
+        status: {type: string, enum: [draft, active]}
+    BandwidthContractUpdate:
+      type: object
+      properties:
+        committed_mbps: {type: integer, minimum: 1}
+        price_idr_per_mbps: {type: integer, minimum: 0}
+        ends_at: {type: [string, 'null'], format: date}
+        status: {type: string, enum: [draft, active, expired, terminated]}
+    CapacityChangeRequestCreate:
+      type: object
+      required: [requested_mbps, reason]
+      properties:
+        requested_mbps: {type: integer, minimum: 1}
+        reason: {type: string, maxLength: 255}
+    CustomerTransfer:
+      type: object
+      required: [partner_id, reason]
+      properties:
+        partner_id: {type: integer, description: Destination partner; requires central customer.transfer permission.}
+        reason: {type: string, maxLength: 255}
+    SubscriptionUpdate:
+      type: object
+      properties:
+        masa_tenggang_hari: {type: integer, minimum: 0, maximum: 30}
+        tanggal_jatuh_tempo: {type: string, format: date}
+        profile_router: {type: [string, 'null'], maxLength: 100}
+    SubscriptionChangePackage:
+      type: object
+      required: [package_id]
+      properties:
+        package_id: {type: integer}
+        effective_date: {type: [string, 'null'], format: date}
+    VoidRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string, maxLength: 255}
+    RefundCreate:
+      type: object
+      required: [amount_idr, reason]
+      properties:
+        amount_idr: {type: integer, minimum: 1}
+        reason: {type: string, maxLength: 255}
+    ReconcileRequest:
+      type: object
+      properties:
+        note: {type: [string, 'null'], maxLength: 255}
+    TaxSubmissionUpdate:
+      type: object
+      properties:
+        gross_amount_idr: {type: integer, minimum: 0}
+        tax_amount_idr: {type: integer, minimum: 0}
+        notes: {type: [string, 'null']}
+        items:
+          type: array
+          items:
+            type: object
+            required: [description, amount_idr]
+            properties:
+              description: {type: string, maxLength: 200}
+              amount_idr: {type: integer, minimum: 0}
+    TaxReviewRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: {type: string, enum: [approved, rejected, changes_requested]}
+        notes: {type: [string, 'null'], maxLength: 1000}
+    WhatsAppTestRequest:
+      type: object
+      required: [recipient]
+      properties:
+        recipient: {type: string, maxLength: 30}
+        template: {type: [string, 'null'], maxLength: 100}
+    ObjectEnvelope:
+      type: object
+      properties:
+        data: {type: object, additionalProperties: true}
+        meta: {$ref: '#/components/schemas/Meta'}
+    ObjectListEnvelope:
+      type: object
+      properties:
+        data: {type: array, items: {type: object, additionalProperties: true}}
+        meta: {$ref: '#/components/schemas/Meta'}
     AcceptedEnvelope:
       type: object
       properties:
@@ -726,6 +1248,8 @@ components:
     Usage: {description: Usage summary, content: {application/json: {schema: {$ref: '#/components/schemas/UsageEnvelope'}}}}
     TaxSubmission: {description: Tax submission, content: {application/json: {schema: {$ref: '#/components/schemas/TaxSubmissionEnvelope'}}}}
     TaxSubmissionList: {description: Tax submission list, content: {application/json: {schema: {$ref: '#/components/schemas/TaxSubmissionListEnvelope'}}}}
+    Object: {description: Enveloped object, content: {application/json: {schema: {$ref: '#/components/schemas/ObjectEnvelope'}}}}
+    ObjectList: {description: Enveloped object list, content: {application/json: {schema: {$ref: '#/components/schemas/ObjectListEnvelope'}}}}
     Unauthorized: {description: Authentication required, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
     Forbidden: {description: Permission denied, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
     NotFound: {description: Resource not found, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}

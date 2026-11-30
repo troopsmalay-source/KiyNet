@@ -40,6 +40,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('partners/{partner}/users', [PartnerUserController::class, 'index'])->name('api.partners.users.index');
         Route::post('partners/{partner}/users', [PartnerUserController::class, 'store'])->name('api.partners.users.store');
         Route::patch('partners/{partner}/users/{user}', [PartnerUserController::class, 'update'])->name('api.partners.users.update');
+        Route::delete('partners/{partner}/users/{user}', [PartnerUserController::class, 'destroy'])->name('api.partners.users.destroy');
         Route::get('partners/{partner}/bandwidth-contracts', [BandwidthContractController::class, 'index'])->name('api.partners.contracts.index');
         Route::post('partners/{partner}/bandwidth-contracts', [BandwidthContractController::class, 'store'])->name('api.partners.contracts.store');
         Route::patch('partners/{partner}/bandwidth-contracts/{contract}', [BandwidthContractController::class, 'update'])->name('api.partners.contracts.update');

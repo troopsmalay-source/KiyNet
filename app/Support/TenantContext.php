@@ -13,7 +13,7 @@ class TenantContext
      */
     public static function partnerScope(User $user): ?int
     {
-        if ($user->hasRole(['super_admin', 'admin'])) {
+        if ($user->isCentral()) {
             return null; // central user, no scope restriction
         }
 
@@ -25,6 +25,6 @@ class TenantContext
      */
     public static function isCentral(User $user): bool
     {
-        return $user->hasRole(['super_admin', 'admin']);
+        return $user->isCentral();
     }
 }

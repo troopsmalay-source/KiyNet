@@ -25,7 +25,7 @@ class UpdateCustomerRequest extends FormRequest
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'nik' => ['nullable', 'string', 'max:30'],
-            'status' => ['sometimes', 'required', 'in:calon,aktif,isolir,nonaktif'],
+            'status' => ['sometimes', 'required', 'in:'.implode(',', array_merge(\App\Models\Pelanggan::STATUS, array_keys(\App\Models\Pelanggan::STATUS_ALIASES)))],
             'catatan' => ['nullable', 'string'],
         ];
     }

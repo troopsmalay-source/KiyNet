@@ -1,0 +1,159 @@
+/* modal-refit.css — standar global seluruh modal popup KiNet.
+   Container radius 12px, header/body/footer padding konsisten,
+   footer tombol kanan, responsive mobile, dukung dark mode.
+   Dimuat setelah theme-mode.css agar menang atas rule lama. */
+
+/* ---------- Container ---------- */
+.modal-content {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 24px 60px rgb(15 23 42 / 18%);
+}
+
+.modal-dialog { margin: 1.5rem auto; }
+
+/* Ukuran: kecil 450, standar 600, besar 800, xl 960 */
+.modal-sm { max-width: 450px; }
+.modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl):not(.modal-fullscreen) { max-width: 600px; }
+.modal-lg { max-width: 800px; }
+.modal-xl { max-width: 960px; }
+
+.modal-dialog-scrollable .modal-content { max-height: calc(100vh - 3rem); }
+
+/* ---------- Header ---------- */
+.modal-header {
+    align-items: flex-start;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.modal-title {
+    color: #102a43;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+
+.modal-header .btn-close { margin: 0; }
+
+/* ---------- Body ---------- */
+.modal-body { padding: 8px 10px; }
+
+.modal-body .form-label {
+    margin-bottom: 5px;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.modal-body .form-control,
+.modal-body .form-select {
+    border-color: #dbe2ea;
+    border-radius: 7px;
+    color: #102a43;
+    background-color: #fff;
+    font-size: 13px;
+}
+
+.modal-body .form-control { min-height: 32px; padding: 5px 10px; }
+.modal-body textarea.form-control { min-height: 80px; }
+
+.modal-body .invalid-feedback { font-size: 11px; }
+
+/* Detail (read) view: label-value grid rapi */
+.modal-body .detail-grid {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 8px 14px;
+    align-items: start;
+}
+
+.modal-body .detail-label { color: #64748b; font-size: 11px; font-weight: 600; }
+.modal-body .detail-value { color: #102a43; font-size: 13px; word-break: break-word; }
+
+/* ---------- Footer ---------- */
+.modal-footer {
+    gap: 8px;
+    padding: 13px 20px;
+    border-top: 1px solid #f1f5f9;
+    justify-content: flex-end;
+}
+
+.modal-footer .btn { min-height: 34px; padding: 6px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; }
+
+/* ---------- Modal konfirmasi hapus ---------- */
+.modal-danger .modal-content { border-color: #fecaca; }
+.modal-danger .modal-title { color: #b91c1c; }
+.modal-danger .modal-body { color: #475569; font-size: 13px; }
+.modal-danger .modal-footer .btn-danger { background: #dc2626; border-color: #dc2626; }
+.modal-danger .modal-footer .btn-danger:hover { background: #b91c1c; border-color: #b91c1c; }
+
+/* ---------- Backdrop & animasi ---------- */
+.modal-backdrop.show { opacity: .45; }
+.modal.fade .modal-dialog { transition: transform .18s ease-out; }
+
+/* ---------- Dark mode ---------- */
+:root[data-theme="dark"] .modal-content {
+    border-color: #334155;
+    background-color: #0f172a;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+}
+
+:root[data-theme="dark"] .modal-header,
+:root[data-theme="dark"] .modal-footer { border-color: #1e293b; }
+
+:root[data-theme="dark"] .modal-title { color: #f1f5f9; }
+
+:root[data-theme="dark"] .modal-body .form-label { color: #cbd5e1; }
+
+:root[data-theme="dark"] .modal-body .form-control,
+:root[data-theme="dark"] .modal-body .form-select {
+    border-color: #475569;
+    color: #e2e8f0;
+    background-color: #0f172a;
+}
+
+:root[data-theme="dark"] .modal-body .detail-label { color: #94a3b8; }
+:root[data-theme="dark"] .modal-body .detail-value { color: #e2e8f0; }
+
+:root[data-theme="dark"] .modal-danger .modal-content { border-color: #7f1d1d; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+    .modal-dialog { margin: .75rem; }
+
+    .modal-sm, .modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl):not(.modal-fullscreen),
+    .modal-lg, .modal-xl {
+        max-width: calc(100vw - 1.5rem);
+    }
+
+    .modal-header { padding: 13px 16px; }
+    .modal-body { padding: 13px 16px; }
+    .modal-footer { padding: 11px 16px; }
+
+    .modal-footer {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .modal-footer .btn { flex: 1 1 auto; min-width: 120px; }
+
+    .modal-body .detail-grid { grid-template-columns: 1fr; gap: 2px 0; }
+    .modal-body .detail-label { margin-top: 8px; }
+}
+
+/* Header modal hapus: background merah muda */
+.modal-danger .modal-header {
+    border-bottom: 1px solid #fecaca;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+}
+:root[data-theme="dark"] .modal-danger .modal-header {
+    border-bottom-color: #7f1d1d;
+    background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 100%);
+}
+
+/* Modal hapus: X di sudut kanan atas */
+.modal-danger .modal-header { position: relative; }
+.modal-danger .modal-header .btn-close { position: absolute; top: 14px; right: 14px; margin: 0; z-index: 2; }

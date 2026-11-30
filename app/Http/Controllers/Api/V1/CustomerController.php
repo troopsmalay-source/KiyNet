@@ -27,8 +27,10 @@ class CustomerController extends Controller
 
         $query = $this->scopedQuery($request);
 
-        if (in_array($request->input('status'), ['calon', 'aktif', 'isolir', 'nonaktif'], true)) {
-            $query->where('status', $request->input('status'));
+        $statusFilter = Pelanggan::normalizeStatus((string) $request->input('status'));
+
+        if (in_array($statusFilter, Pelanggan::STATUS, true)) {
+            $query->whereStatus($statusFilter);
         }
 
         if ($search = trim((string) $request->input('search'))) {
@@ -69,7 +71,7 @@ class CustomerController extends Controller
         $data = $request->validated();
         $data['mitra_id'] = $this->tenantForWrite($request, $data['mitra_id'] ?? null);
         $data['kode_pelanggan'] = 'KN-'.now()->format('ym').'-'.Str::upper(Str::random(6));
-        $data['status'] ??= 'calon';
+        $data['status'] ??= 'lead';
 
         $pelanggan = DB::transaction(function () use ($request, $data): Pelanggan {
             $pelanggan = Pelanggan::create($data);

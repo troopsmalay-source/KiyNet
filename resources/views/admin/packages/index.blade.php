@@ -3,18 +3,20 @@
 @section('page-title', 'Paket & Layanan')
 
 @push('styles')
-    <link href="{{ asset('assets/css/packages.css') }}?v=1" rel="stylesheet">
+    <link href="{{ asset('assets/css/packages.css') }}?v=9" rel="stylesheet">
+    <link href="{{ asset('assets/css/customer-management.css') }}?v=20" rel="stylesheet">
 @endpush
 
 @section('content')
     <div class="dashboard-page pkg-module">
         <nav class="dashboard-breadcrumb" aria-label="breadcrumb">
             <i class="bi bi-house"></i>
-            <span>Dashboard</span>
+            <span>Beranda</span>
             <i class="bi bi-chevron-right"></i>
             <span aria-current="page">Paket &amp; Layanan</span>
         </nav>
 
+        <section class="mitra-page-card pkg-content-card">
         <header class="pkg-head">
             <div>
                 <p class="pkg-eyebrow">Katalog Layanan ISP</p>
@@ -29,28 +31,28 @@
         </header>
 
         <section class="pkg-stats" aria-label="Ringkasan paket">
-            <div class="pkg-stat">
+            <div class="pkg-stat pkg-stat--total">
                 <span class="pkg-stat-icon pkg-stat-icon--total"><i class="bi bi-box-seam"></i></span>
                 <div class="pkg-stat-body">
                     <strong>{{ $stats['total'] }}</strong>
                     <span>Total Paket</span>
                 </div>
             </div>
-            <div class="pkg-stat">
+            <div class="pkg-stat pkg-stat--active">
                 <span class="pkg-stat-icon pkg-stat-icon--active"><i class="bi bi-check-circle"></i></span>
                 <div class="pkg-stat-body">
                     <strong>{{ $stats['active'] }}</strong>
                     <span>Paket Aktif</span>
                 </div>
             </div>
-            <div class="pkg-stat">
+            <div class="pkg-stat pkg-stat--custom">
                 <span class="pkg-stat-icon pkg-stat-icon--custom"><i class="bi bi-star"></i></span>
                 <div class="pkg-stat-body">
                     <strong>{{ $stats['custom'] }}</strong>
                     <span>Paket Khusus</span>
                 </div>
             </div>
-            <div class="pkg-stat">
+            <div class="pkg-stat pkg-stat--inactive">
                 <span class="pkg-stat-icon pkg-stat-icon--inactive"><i class="bi bi-pause-circle"></i></span>
                 <div class="pkg-stat-body">
                     <strong>{{ $stats['inactive'] }}</strong>
@@ -112,6 +114,7 @@
                 <span>{{ $packages->count() }} dari {{ $stats['total'] }} paket ditampilkan</span>
             </div>
         </form>
+        </section>
 
         @if ($packages->isEmpty())
             <div class="pkg-empty">
@@ -224,17 +227,8 @@
                     return;
                 }
 
+                // Hapus paket kini via form[data-confirm] di kartu (confirm-delete.js).
                 var del = e.target.closest('[data-pkg-delete]');
-                if (del) {
-                    if (!confirm('Hapus paket ini? (soft delete, data masih tersimpan)')) { return; }
-                    var delForm = document.createElement('form');
-                    delForm.method = 'POST';
-                    delForm.action = '{{ url('admin/packages') }}/' + del.dataset.pkgDelete;
-                    delForm.innerHTML = '@{{ csrf_field() }}@{{ @method('DELETE') }}';
-                    delForm.innerHTML = delForm.innerHTML.replace(/@/g, '');
-                    document.body.appendChild(delForm);
-                    delForm.submit();
-                }
             });
 
             var customCheck = form.querySelector('[name="is_custom"]');

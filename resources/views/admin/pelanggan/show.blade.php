@@ -18,9 +18,9 @@
                 <span class="d-block mb-1 text-secondary small">Status layanan</span>
                 @php
                     $statusTone = match ($pelanggan->status) {
-                        'aktif' => 'is-active',
-                        'isolir' => 'is-danger',
-                        'calon' => 'is-warning',
+                        'active', 'aktif' => 'is-active',
+                        'isolated', 'isolir', 'suspend' => 'is-danger',
+                        'lead', 'calon', 'pending_pemasangan', 'survey', 'instalasi' => 'is-warning',
                         default => 'is-inactive',
                     };
                 @endphp

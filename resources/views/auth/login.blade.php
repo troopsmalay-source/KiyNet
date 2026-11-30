@@ -45,4 +45,43 @@
             </x-primary-button>
         </div>
     </form>
+
+    <div class="demo-accounts" id="demoAccounts">
+        <p class="demo-accounts-title">Akun demo — klik untuk isi otomatis</p>
+        <div class="demo-accounts-grid">
+            @foreach ([
+                ['level' => 'Superadmin', 'desc' => 'Akses penuh', 'email' => 'superadmin@kiynet.id'],
+                ['level' => 'Admin KiyNet', 'desc' => 'Kelola operasional', 'email' => 'admin@kiynet.id'],
+                ['level' => 'Mitra A', 'desc' => 'Medan Kota', 'email' => 'mitra.a@kiynet.id'],
+                ['level' => 'Mitra B', 'desc' => 'Medan Utara', 'email' => 'mitra.b@kiynet.id'],
+                ['level' => 'Mitra C', 'desc' => 'Deli Serdang', 'email' => 'mitra.c@kiynet.id'],
+                ['level' => 'Admin Mitra A', 'desc' => 'Operator Medan Kota', 'email' => 'admin.mitra.a@kiynet.id'],
+                ['level' => 'Admin Mitra B', 'desc' => 'Operator Medan Utara', 'email' => 'admin.mitra.b@kiynet.id'],
+                ['level' => 'Admin Mitra C', 'desc' => 'Operator Deli Serdang', 'email' => 'admin.mitra.c@kiynet.id'],
+            ] as $acc)
+                <button type="button" class="demo-account-btn" data-email="{{ $acc['email'] }}">
+                    <span class="demo-account-level">{{ $acc['level'] }}</span>
+                    <span class="demo-account-desc">{{ $acc['desc'] }}</span>
+                </button>
+            @endforeach
+        </div>
+        <p class="demo-accounts-hint">Kata sandi semua akun: <strong>Demo123!</strong></p>
+    </div>
+
+    <script>
+        (() => {
+            const password = 'Demo123!';
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            document.querySelectorAll('.demo-account-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    emailInput.value = btn.dataset.email;
+                    passwordInput.value = password;
+                    emailInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    emailInput.focus();
+                });
+            });
+        })();
+    </script>
 </x-guest-layout>

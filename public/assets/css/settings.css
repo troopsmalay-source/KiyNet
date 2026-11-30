@@ -1,0 +1,504 @@
+/* KiNet eBilling - Halaman Pengaturan Sistem (admin/settings) */
+.settings-module .set-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.settings-module .set-eyebrow {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--kinet-muted, #6b7280);
+}
+
+.settings-module .set-head h2 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.settings-module .set-head p {
+    margin: 0;
+    max-width: 720px;
+    font-size: 14px;
+    color: var(--kinet-muted, #6b7280);
+}
+
+.settings-module .set-head-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: rgba(59, 130, 246, 0.12);
+    color: var(--kinet-primary, #2563eb);
+}
+
+.settings-module .set-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.settings-module .set-status--ok {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+}
+
+.settings-module .set-status--fail {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+}
+
+.settings-module .set-status-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.settings-module .set-status-copy span {
+    font-size: 13px;
+    opacity: 0.85;
+}
+
+.settings-module .set-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--kinet-border, #e5e7eb);
+}
+
+.settings-module .set-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 0;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--kinet-muted, #6b7280);
+    cursor: pointer;
+}
+
+.settings-module .set-tab:hover {
+    color: var(--kinet-text, #111827);
+}
+
+.settings-module .set-tab.is-active {
+    border-bottom-color: var(--kinet-primary, #2563eb);
+    color: var(--kinet-primary, #2563eb);
+    font-weight: 600;
+}
+
+.settings-module .set-panel {
+    background: var(--kinet-card, #fff);
+    border: 1px solid var(--kinet-border, #e5e7eb);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.settings-module .set-panel[hidden] {
+    display: none;
+}
+
+.settings-module .set-panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--kinet-border, #e5e7eb);
+}
+
+.settings-module .set-panel-head h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.settings-module .set-panel-head p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--kinet-muted, #6b7280);
+}
+
+.settings-module .set-panel-body {
+    padding: 20px;
+}
+
+.settings-module .set-panel-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--kinet-border, #e5e7eb);
+    background: rgba(0, 0, 0, 0.02);
+}
+
+.settings-module .set-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+}
+
+.settings-module .set-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.settings-module .set-field--wide {
+    grid-column: 1 / -1;
+}
+
+.settings-module .set-field > label,
+.settings-module .set-field > .set-check {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.settings-module .set-input,
+.settings-module .set-select,
+.settings-module .set-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--kinet-border, #d1d5db);
+    border-radius: 8px;
+    background: var(--kinet-card, #fff);
+    font-size: 14px;
+    color: var(--kinet-text, #111827);
+}
+
+.settings-module .set-input:focus,
+.settings-module .set-select:focus,
+.settings-module .set-textarea:focus {
+    outline: none;
+    border-color: var(--kinet-primary, #2563eb);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.settings-module .set-textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.settings-module .set-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-weight: 400;
+    font-size: 14px;
+}
+
+.settings-module .set-check input {
+    margin-top: 3px;
+}
+
+.settings-module .hint {
+    font-size: 12px;
+    color: var(--kinet-muted, #6b7280);
+}
+
+.settings-module .set-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(59, 130, 246, 0.08);
+    font-size: 13px;
+    color: var(--kinet-text, #111827);
+}
+
+.settings-module .set-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.settings-module .set-badge--ok {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+}
+
+.settings-module .set-badge--warn {
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+}
+
+.settings-module .set-badge--fail {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+}
+
+.settings-module .set-badge--neutral {
+    background: rgba(107, 114, 128, 0.12);
+    color: var(--kinet-muted, #4b5563);
+}
+
+.settings-module .set-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.settings-module .set-btn--primary {
+    background: var(--kinet-primary, #2563eb);
+    color: #fff;
+}
+
+.settings-module .set-btn--primary:hover {
+    filter: brightness(1.08);
+}
+
+.settings-module .set-btn--ghost {
+    background: transparent;
+    border-color: var(--kinet-border, #d1d5db);
+    color: var(--kinet-text, #111827);
+}
+
+.settings-module .set-btn--ghost:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.settings-module .set-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 24px;
+    margin: 0;
+}
+
+.settings-module .set-info > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--kinet-border, #e5e7eb);
+    font-size: 14px;
+}
+
+.settings-module .set-info dt {
+    color: var(--kinet-muted, #6b7280);
+}
+
+.settings-module .set-info dd {
+    margin: 0;
+    font-weight: 500;
+    text-align: right;
+    word-break: break-word;
+}
+
+@media (max-width: 720px) {
+    .settings-module .set-grid,
+    .settings-module .set-info {
+        grid-template-columns: 1fr;
+    }
+
+    .settings-module .set-field--wide {
+        grid-column: auto;
+    }
+
+    .settings-module .set-head {
+        flex-direction: column;
+    }
+}
+
+/* Profil akun: samakan ukuran input dengan inputan CST lain (36px, teks kecil) */
+.settings-module .cst-card .form-control {
+    min-height: 36px;
+    padding: 7px 12px;
+    border-color: #dbe2ea;
+    border-radius: 7px;
+    color: #334155;
+    font: 10.5px Inter, Arial, sans-serif;
+}
+.settings-module .cst-card .form-control:focus {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 3px rgb(59 130 246 / 12%);
+}
+.settings-module .cst-card .form-label { font-size: 10.5px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+.settings-module .cst-card .set-grid { gap: 12px 20px; }
+
+/* Foto profil di kartu Informasi profil */
+.profile-avatar {
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font: 700 32px Inter, Arial, sans-serif;
+    border: 1px solid #dbe2ea;
+}
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Router & NAS: sub-teks di dalam sel tabel */
+.routers-module .cst-table .cst-table-sub {
+    margin-top: 2px;
+    font-size: 9px;
+    color: var(--cst-muted, #94a3b8);
+}
+.routers-module .cst-table code {
+    font-size: 10px;
+    color: #1d4ed8;
+    background: #eff6ff;
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+.routers-module .set-secret pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    border: 0;
+}
+
+/* Kartu sesi login: kartu di dalam kartu */
+.settings-module .profile-session-card > .cst-table-head h3 { color: #1d4ed8; }
+.settings-module .profile-session-card { padding: 16px 18px 18px; }
+.settings-module .profile-session-card > .cst-table-head { padding: 0 0 14px; }
+.settings-module .profile-session-card .set-panel-body { padding: 0; }
+.settings-module .profile-session-card > .cst-card { box-shadow: none; }
+.settings-module .profile-session-card > .cst-card .cst-table-scroll { border-radius: 0 0 13px 13px; }
+
+/* Modal Tambah Admin Mitra */
+#addMitraAccountModal .modal-header {
+    position: relative;
+    align-items: center;
+    padding: 16px 48px 16px 20px;
+    background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+    border-bottom-style: none;
+}
+#addMitraAccountModal .modal-title { color: #1e3a8a; }
+#addMitraAccountModal .cst-modal-sub { color: #3b5bb5; }
+#addMitraAccountModal .modal-header .btn-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    margin: 0;
+    filter: brightness(0);
+    opacity: .6;
+}
+#addMitraAccountModal .modal-header .btn-close:hover { opacity: 1; }
+#addMitraAccountModal .modal-body { padding-top: 18px; }
+#addMitraAccountModal .cst-form-grid {
+    border-top: 3px solid #2563eb;
+    padding-top: 14px;
+}
+
+/* Tab navigasi jaringan: tombol solid berwarna (settings-module / routers-module) */
+.routers-module .dash-tab {
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: #fff;
+    background: #64748b;
+    font-weight: 650;
+    box-shadow: 0 2px 6px rgb(15 23 42 / 10%);
+    transition: filter .15s ease, transform .05s ease;
+}
+.routers-module .dash-tab:hover { color: #fff; filter: brightness(1.08); }
+.routers-module .dash-tab:active { transform: translateY(1px); }
+.routers-module .dash-tab--widget   { background: #0ea5e9; }
+.routers-module .dash-tab--operator { background: #8b5cf6; }
+.routers-module .dash-tab--routers  { background: #f59e0b; }
+.routers-module .dash-tab--partner  { background: #10b981; }
+.routers-module .dash-tab.is-active {
+    color: #fff;
+    box-shadow: 0 0 0 2px #fff inset, 0 3px 10px rgb(15 23 42 / 18%);
+    filter: brightness(1.05);
+}
+
+/* Modal Tambah router KiyNet */
+.router-modal .modal-header {
+    position: relative;
+    align-items: center;
+    padding: 16px 48px 16px 20px;
+    background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+    border-bottom-style: none;
+}
+.router-modal .modal-title { color: #1e3a8a; }
+.router-modal .cst-modal-sub { color: #3b5bb5; }
+.router-modal .modal-header .btn-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    margin: 0;
+    filter: brightness(0);
+    opacity: .6;
+}
+.router-modal .modal-header .btn-close:hover { opacity: 1; }
+.router-modal .modal-body {
+    background: #f5f9ff;
+}
+.router-modal .modal-footer {
+    background: #eaf2ff;
+    border-top: 1px solid #bfdbfe;
+}
+
+/* Kartu form di dalam modal body */
+.router-modal .modal-body { padding: 14px 16px; }
+.router-modal .router-form-card {
+    background: #fff;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+/* Perkecil input & font di dalam modal router */
+.router-modal .set-grid { gap: 10px 14px; }
+.router-modal .set-field { gap: 3px; }
+.router-modal .set-field > label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #334155;
+}
+.router-modal .set-input,
+.router-modal .set-select,
+.router-modal .set-textarea {
+    padding: 5px 9px;
+    min-height: 30px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+.router-modal .set-input:focus,
+.router-modal .set-select:focus,
+.router-modal .set-textarea:focus {
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+.router-modal .set-textarea { min-height: 56px; }
+.router-modal .set-check { font-size: 12px; gap: 6px; }
+.router-modal .set-check input { margin-top: 2px; width: 14px; height: 14px; }
+.router-modal .hint { font-size: 10px; line-height: 1.35; }
+.router-modal .set-note { font-size: 11px; }

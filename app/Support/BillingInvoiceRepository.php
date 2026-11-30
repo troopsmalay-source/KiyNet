@@ -2,18 +2,32 @@
 
 namespace App\Support;
 
+use App\Domain\Billing\Services\InvoiceDocumentService;
+use App\Domain\Billing\Services\PaymentGatewayRegistry;
+use App\Models\ActivityLog;
+use App\Models\Langganan;
+use App\Models\Pelanggan;
+use App\Models\Pembayaran;
+use App\Models\Tagihan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Sumber data Billing & Invoice tahap UI.
+ * Sumber data Billing & Invoice — DB kanonik (`tagihan`, `tagihan_detail`,
+ * `pembayaran`).
  *
- * Data awal dibaca dari resources/data/billing-mock.json. Perubahan
- * (invoice manual, generate massal, pembayaran, void) disimpan pada
- * sesi agar alur penagihan dapat diuji end-to-end di browser.
+ * Sebelumnya kelas ini membaca `resources/data/billing-mock.json` dan menyimpan
+ * perubahan di sesi. Sesuai keputusan Phase 0 (docs/REPO_AUDIT.md §7), tabel
+ * `tagihan`/`tagihan_detail` adalah satu-satunya sumber kebenaran; mock hanya
+ * fixture demo dan tidak lagi dipakai jalur ini.
  *
- * TODO(db): ganti seed JSON + sesi dengan tabel invoices saat skema siap.
+ * Bentuk data yang dikembalikan sengaja tetap array dengan kunci yang sama
+ * seperti sebelumnya supaya view dan controller tidak perlu ditulis ulang.
+ * Status DB (Bahasa Indonesia) dipetakan ke status layar (EN):
+ * draft→draft, belum_bayar→unpaid, sebagian→pending, lunas→paid,
+ * dibatalkan→void, dan `overdue` dihitung dari jatuh tempo.
  */
 class BillingInvoiceRepository
 {
@@ -35,35 +49,72 @@ class BillingInvoiceRepository
         'tambahan' => 'Biaya Tambahan',
     ];
 
-    private const SESSION_OVERRIDES = 'billing.overrides';
+    private const STATUS_TO_EN = [
+        'draft' => 'draft',
+        'belum_bayar' => 'unpaid',
+        'sebagian' => 'pending',
+        'lunas' => 'paid',
+        'dibatalkan' => 'void',
+    ];
 
-    private const SESSION_DELETED = 'billing.deleted';
+    private const STATUS_TO_DB = [
+        'draft' => 'draft',
+        'unpaid' => 'belum_bayar',
+        'pending' => 'sebagian',
+        'paid' => 'lunas',
+        'void' => 'dibatalkan',
+    ];
 
-    private const SESSION_SEQ = 'billing.seq';
+    /** @var Collection<int, object>|null */
+    private ?Collection $routerMap = null;
+
+    public function __construct(
+        private readonly InvoiceDocumentService $documents,
+        private readonly PaymentGatewayRegistry $gateways,
+    ) {}
 
     /**
      * @return Collection<int, array<string, mixed>>
      */
     public function all(): Collection
     {
-        $overrides = Session::get(self::SESSION_OVERRIDES, []);
-        $deleted = Session::get(self::SESSION_DELETED, []);
+        return $this->applyMitraScope($this->query())->orderByDesc('no_invoice')->get()->map(fn (Tagihan $t) => $this->mapRow($t));
+    }
 
-        $seeded = collect($this->seed())
-            ->reject(fn (array $row) => in_array($row['no_invoice'], $deleted, true))
-            ->map(function (array $row) use ($overrides): array {
-                $override = $overrides[$row['no_invoice']] ?? [];
+    /**
+     * Batasi tagihan ke pelanggan milik mitra yang login. Superadmin/admin
+     * (central) melihat seluruh tagihan.
+     */
+    private function applyMitraScope(Builder $query): Builder
+    {
+        $user = auth()->user();
 
-                return $override === [] ? $row : array_replace($row, $override);
-            });
+        if ($user === null || $user->isCentral()) {
+            return $query;
+        }
 
-        $created = collect($overrides)
-            ->reject(fn (array $row, string $key) => $seeded->contains(fn ($r) => $r['no_invoice'] === $key))
-            ->values();
+        return $query->whereHas('pelanggan', fn (Builder $p) => $p->where('mitra_id', (int) $user->mitra_id));
+    }
 
-        return $seeded->concat($created)
-            ->sortByDesc('no_invoice')
-            ->values();
+    /**
+     * Daftar id pelanggan milik mitra yang login. Null berarti central
+     * (superadmin/admin) — tanpa pembatasan.
+     *
+     * @return array<int, int>|null
+     */
+    private function scopePelangganIds(): ?array
+    {
+        $user = auth()->user();
+
+        if ($user === null || $user->isCentral()) {
+            return null;
+        }
+
+        return Pelanggan::query()
+            ->where('mitra_id', (int) $user->mitra_id)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     /**
@@ -72,50 +123,85 @@ class BillingInvoiceRepository
      */
     public function filter(array $filters): Collection
     {
+        $query = $this->applyMitraScope($this->query());
         $search = mb_strtolower(trim((string) ($filters['q'] ?? '')));
 
-        return $this->all()
-            ->filter(fn (array $row) => $this->effectiveStatus($row) !== null || true)
-            ->when($search !== '', fn (Collection $rows) => $rows->filter(function (array $row) use ($search): bool {
-                foreach (['no_invoice', 'no_cst', 'nama', 'no_hp'] as $field) {
-                    if (str_contains(mb_strtolower((string) ($row[$field] ?? '')), $search)) {
-                        return true;
-                    }
-                }
+        if ($search !== '') {
+            $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
 
-                return false;
-            }))
-            ->when(filled($filters['status'] ?? null), fn (Collection $rows) => $rows->filter(
-                fn (array $row) => $this->effectiveStatus($row) === $filters['status']
-            ))
-            ->when(filled($filters['tipe'] ?? null), fn (Collection $rows) => $rows->where('tipe', $filters['tipe']))
-            ->when(filled($filters['periode'] ?? null), fn (Collection $rows) => $rows->where('periode', $filters['periode']))
-            ->when(filled($filters['dari'] ?? null), fn (Collection $rows) => $rows->filter(
-                fn (array $row) => $row['tanggal_terbit'] >= $filters['dari']
-            ))
-            ->when(filled($filters['sampai'] ?? null), fn (Collection $rows) => $rows->filter(
-                fn (array $row) => $row['tanggal_terbit'] <= $filters['sampai']
-            ))
-            ->sortByDesc('no_invoice')
-            ->values();
+            $query->where(function ($inner) use ($like): void {
+                $inner->whereRaw('lower(no_invoice) like ?', [$like])
+                    ->orWhereHas('pelanggan', function ($pelanggan) use ($like): void {
+                        $pelanggan->whereRaw('lower(kode_pelanggan) like ?', [$like])
+                            ->orWhereRaw('lower(nama_pelanggan) like ?', [$like])
+                            ->orWhereRaw('lower(coalesce(no_hp, \'\')) like ?', [$like])
+                            ->orWhereHas('mitra', function ($mitra) use ($like): void {
+                                $mitra->whereRaw('lower(nama_mitra) like ?', [$like])
+                                    ->orWhereRaw('lower(kode_mitra) like ?', [$like]);
+                            });
+                    });
+            });
+        }
+
+        $status = (string) ($filters['status'] ?? '');
+
+        if ($status === 'piutang') {
+            // Pseudo-status metric tile: unpaid + overdue + pending (belum lunas).
+            $query->whereIn('status', ['belum_bayar', 'sebagian']);
+        } elseif ($status === 'bulan_ini') {
+            $query->whereBetween('tanggal_tagihan', [
+                now()->startOfMonth()->toDateString(),
+                now()->endOfMonth()->toDateString(),
+            ]);
+        } elseif ($status === 'overdue') {
+            // Belum dibayar dan sudah melewati jatuh tempo.
+            $query->where('status', 'belum_bayar')->whereDate('jatuh_tempo', '<', now()->toDateString());
+        } elseif ($status === 'unpaid') {
+            // Belum dibayar tapi BELUM lewat jatuh tempo (yang lewat tempo masuk Overdue).
+            $query->where('status', 'belum_bayar')->whereDate('jatuh_tempo', '>=', now()->toDateString());
+        } elseif ($status === 'pending') {
+            $query->where('status', 'sebagian');
+        } elseif (isset(self::STATUS_TO_DB[$status])) {
+            $query->where('status', self::STATUS_TO_DB[$status]);
+        }
+
+        if (filled($filters['tipe'] ?? null)) {
+            $query->where('tipe', $filters['tipe']);
+        }
+
+        if (filled($filters['periode'] ?? null)) {
+            $query->where('periode', $filters['periode']);
+        }
+
+        if (filled($filters['dari'] ?? null)) {
+            $query->whereDate('tanggal_tagihan', '>=', $filters['dari']);
+        }
+
+        if (filled($filters['sampai'] ?? null)) {
+            $query->whereDate('tanggal_tagihan', '<=', $filters['sampai']);
+        }
+
+        return $query->orderByDesc('no_invoice')->get()->map(fn (Tagihan $t) => $this->mapRow($t));
     }
 
     /**
-     * Status efektif: unpaid dengan due date terlewat otomatis overdue.
+     * Status efektif: belum_bayar yang melewati jatuh tempo menjadi overdue.
      *
      * @param  array<string, mixed>  $row
      */
     public function effectiveStatus(array $row): string
     {
-        if (in_array($row['status'], ['paid', 'void', 'pending', 'draft'], true)) {
-            return $row['status'];
+        $status = (string) ($row['status'] ?? 'draft');
+
+        if (in_array($status, ['paid', 'void', 'pending', 'draft'], true)) {
+            return $status;
         }
 
-        if ($row['status'] === 'unpaid' && $row['tanggal_jatuh_tempo'] < now()->toDateString()) {
+        if ($status === 'unpaid' && ($row['tanggal_jatuh_tempo'] ?? '') < now()->toDateString()) {
             return 'overdue';
         }
 
-        return $row['status'];
+        return $status;
     }
 
     /**
@@ -123,7 +209,9 @@ class BillingInvoiceRepository
      */
     public function find(string $noInvoice): ?array
     {
-        return $this->all()->firstWhere('no_invoice', $noInvoice);
+        $tagihan = $this->query()->where('no_invoice', $noInvoice)->first();
+
+        return $tagihan === null ? null : $this->mapRow($tagihan);
     }
 
     /**
@@ -133,30 +221,75 @@ class BillingInvoiceRepository
      */
     public function stats(): array
     {
-        $all = $this->all();
-        $active = $all->filter(fn (array $row) => in_array($this->effectiveStatus($row), ['unpaid', 'overdue'], true));
-        $thisMonth = $all->filter(fn (array $row) => str_starts_with((string) $row['tanggal_terbit'], now()->format('Y-m')));
-        $paid = $all->filter(fn (array $row) => $this->effectiveStatus($row) === 'paid');
-        $issuedCount = max(1, $all->where('status', '!=', 'draft')->count());
+        $today = now()->toDateString();
+        $scopeIds = $this->scopePelangganIds();
 
-        $receivable = $active->sum(fn (array $row) => $row['total']);
+        $activeQuery = DB::table('tagihan')->whereIn('status', ['belum_bayar', 'sebagian']);
+        if ($scopeIds !== null) {
+            $activeQuery->whereIn('pelanggan_id', $scopeIds);
+        }
+        $active = $activeQuery
+            ->get(['pelanggan_id', 'status', 'total_tagihan', 'total_dibayar', 'jatuh_tempo']);
 
-        $aging = ['lt30' => 0, 'b3060' => 0, 'gt60' => 0];
-        foreach ($active->all() as $row) {
-            $days = now()->diffInDays(now()->parse($row['tanggal_jatuh_tempo']), false) * -1;
+        $outstanding = $active->map(fn ($row) => max(0, (float) $row->total_tagihan - (float) $row->total_dibayar));
+        $receivable = (float) $outstanding->sum();
+
+        $aging = ['lt30' => 0.0, 'b3060' => 0.0, 'gt60' => 0.0];
+        $overdueTotal = 0.0;
+        $overdueCount = 0;
+
+        foreach ($active as $index => $row) {
+            $days = (int) now()->parse($today)->diffInDays(now()->parse($row->jatuh_tempo), false) * -1;
+            $amount = (float) $outstanding[$index];
+
             if ($days <= 30) {
-                $aging['lt30'] += $row['total'];
+                $aging['lt30'] += $amount;
             } elseif ($days <= 60) {
-                $aging['b3060'] += $row['total'];
+                $aging['b3060'] += $amount;
             } else {
-                $aging['gt60'] += $row['total'];
+                $aging['gt60'] += $amount;
+            }
+
+            if ($row->status === 'belum_bayar' && $row->jatuh_tempo < $today) {
+                $overdueTotal += $amount;
+                $overdueCount++;
             }
         }
 
+        $month = DB::table('tagihan')->whereBetween('tanggal_tagihan', [
+            now()->startOfMonth()->toDateString(),
+            now()->endOfMonth()->toDateString(),
+        ]);
+        if ($scopeIds !== null) {
+            $month->whereIn('pelanggan_id', $scopeIds);
+        }
+
+        $monthCount = (clone $month)->count();
+        $monthTotal = (float) (clone $month)->sum('total_tagihan');
+
+        $paidQuery = DB::table('tagihan')->where('status', 'lunas');
+        if ($scopeIds !== null) {
+            $paidQuery->whereIn('pelanggan_id', $scopeIds);
+        }
+        $paidCount = (clone $paidQuery)->count();
+        $paidTotal = (float) (clone $paidQuery)->sum('total_tagihan');
+
+        $issuedQuery = DB::table('tagihan')->where('status', '!=', 'draft');
+        if ($scopeIds !== null) {
+            $issuedQuery->whereIn('pelanggan_id', $scopeIds);
+        }
+        $issuedCount = $issuedQuery->count();
+        $pending = DB::table('tagihan')->where('status', 'sebagian');
+        if ($scopeIds !== null) {
+            $pending->whereIn('pelanggan_id', $scopeIds);
+        }
+        $pendingCount = (clone $pending)->count();
+        $pendingTotal = (float) (clone $pending)->sum('total_tagihan');
+
         $perWilayah = $active
-            ->groupBy(fn (array $row) => $row['wilayah'] ?? '-')
+            ->groupBy(fn ($row) => $this->wilayahFor((int) $row->pelanggan_id))
             ->map(fn (Collection $rows) => [
-                'total' => $rows->sum('total'),
+                'total' => (float) $rows->sum(fn ($row) => max(0, (float) $row->total_tagihan - (float) $row->total_dibayar)),
                 'count' => $rows->count(),
             ])
             ->sortKeys();
@@ -164,32 +297,50 @@ class BillingInvoiceRepository
         return [
             'piutang_total' => $receivable,
             'piutang_count' => $active->count(),
-            'month_total' => $thisMonth->sum('total'),
-            'month_count' => $thisMonth->count(),
-            'paid_total' => $paid->sum('total'),
-            'paid_count' => $paid->count(),
-            'paid_ratio' => $all->count() > 0 ? round($all->count() > 0 ? ($paid->count() / $issuedCount) * 100 : 0) : 0,
-            'overdue_total' => $active->filter(fn ($r) => $this->effectiveStatus($r) === 'overdue')->sum('total'),
-            'overdue_count' => $active->filter(fn ($r) => $this->effectiveStatus($r) === 'overdue')->count(),
-            'pending_total' => $all->filter(fn ($r) => $r['status'] === 'pending')->sum('total'),
-            'pending_count' => $all->filter(fn ($r) => $r['status'] === 'pending')->count(),
+            'month_total' => $monthTotal,
+            'month_count' => $monthCount,
+            'paid_total' => $paidTotal,
+            'paid_count' => $paidCount,
+            'paid_ratio' => $issuedCount > 0 ? (int) round(($paidCount / $issuedCount) * 100) : 0,
+            'overdue_total' => $overdueTotal,
+            'overdue_count' => $overdueCount,
+            'pending_total' => $pendingTotal,
+            'pending_count' => $pendingCount,
             'aging' => $aging,
             'per_wilayah' => $perWilayah,
         ];
     }
 
     /**
-     * Log mutasi pembayaran terbaru (status paid), terbaru dulu.
+     * Log mutasi pembayaran terbaru (pembayaran berhasil), terbaru dulu.
      *
      * @return Collection<int, array<string, mixed>>
      */
     public function recentPayments(int $limit = 10): Collection
     {
-        return $this->all()
-            ->filter(fn (array $row) => $row['status'] === 'paid' && filled($row['tanggal_bayar']))
-            ->sortByDesc('tanggal_bayar')
-            ->take($limit)
-            ->values();
+        $scopeIds = $this->scopePelangganIds();
+
+        return Pembayaran::query()
+            ->with(['tagihan.pelanggan'])
+            ->where('status', 'berhasil')
+            ->when($scopeIds !== null, fn ($q) => $q->whereHas(
+                'tagihan',
+                fn ($t) => $t->whereIn('pelanggan_id', $scopeIds),
+            ))
+            ->orderByDesc('dibayar_at')
+            ->limit($limit)
+            ->get()
+            ->map(function (Pembayaran $payment): array {
+                $tagihan = $payment->tagihan;
+
+                return [
+                    'no_invoice' => $tagihan?->no_invoice ?? '-',
+                    'nama' => $tagihan?->pelanggan?->nama_pelanggan ?? '-',
+                    'metode_pembayaran' => $tagihan?->metode_bayar ?? $this->methodLabel($payment->metode),
+                    'tanggal_bayar' => ($payment->dibayar_at ?? $payment->created_at)?->toDateString() ?? now()->toDateString(),
+                    'total' => (float) $payment->nominal,
+                ];
+            });
     }
 
     /**
@@ -200,54 +351,12 @@ class BillingInvoiceRepository
     public function previewBatch(string $periode, string $targetRouter, bool $prorata): array
     {
         $targets = $this->batchTargets($periode, $targetRouter, $prorata);
-        $total = $targets->sum(fn (array $row) => $row['total']);
 
-        return ['count' => $targets->count(), 'total' => $total, 'targets' => $targets];
-    }
-
-    /**
-     * @return Collection<int, array<string, mixed>>
-     */
-    private function batchTargets(string $periode, string $targetRouter, bool $prorata): Collection
-    {
-        $customers = $this->activeCustomers()
-            ->when($targetRouter !== 'all', fn (Collection $rows) => $rows->where('router', $targetRouter));
-
-        $existing = $this->all()
-            ->filter(fn (array $row) => $row['tipe'] === 'bulanan')
-            ->map(fn (array $row) => $row['no_cst'].'@'.$row['periode'])
-            ->flip();
-
-        [$year, $month] = array_map('intval', explode('-', $periode));
-        $daysInMonth = now()->setDate($year, $month, 1)->daysInMonth;
-
-        return $customers
-            ->reject(fn (array $cst) => $existing->has($cst['id'].'@'.$periode))
-            ->map(function (array $cst) use ($periode, $prorata, $year, $month, $daysInMonth): array {
-                $harga = $this->paketHarga($cst['paket']);
-                $prorataNote = null;
-
-                if ($prorata && filled($cst['tanggal_aktivasi'] ?? null)) {
-                    $aktivasi = now()->setDate($year, $month, 1)->parse($cst['tanggal_aktivasi']);
-                    $firstOfPeriod = now()->setDate($year, $month, 1);
-
-                    if ($aktivasi->gt($firstOfPeriod)) {
-                        $daysLeft = $daysInMonth - $aktivasi->day + 1;
-                        $harga = (int) floor($daysLeft / $daysInMonth * $harga);
-                        $prorataNote = "Prorata: {$daysLeft}/{$daysInMonth} hari";
-                    }
-                }
-
-                return [
-                    'no_cst' => $cst['id'],
-                    'nama' => $cst['nama'],
-                    'no_hp' => $cst['no_hp'],
-                    'paket' => $cst['paket'],
-                    'total' => $harga,
-                    'prorata_note' => $prorataNote,
-                    'cst' => $cst,
-                ];
-            })->values();
+        return [
+            'count' => $targets->count(),
+            'total' => (float) $targets->sum('total'),
+            'targets' => $targets,
+        ];
     }
 
     /**
@@ -261,45 +370,39 @@ class BillingInvoiceRepository
         $created = 0;
         $total = 0.0;
 
-        foreach ($targets as $target) {
-            $cst = $target['cst'];
-            $noInvoice = $this->nextInvoiceNumber();
-            $this->saveOverride($noInvoice, [
-                'no_invoice' => $noInvoice,
-                'no_cst' => $cst['id'],
-                'nama' => $cst['nama'],
-                'no_hp' => $cst['no_hp'],
-                'tipe' => 'bulanan',
-                'paket' => $cst['paket'],
-                'periode' => $periode,
-                'tanggal_terbit' => $tanggalTerbit,
-                'tanggal_jatuh_tempo' => $tanggalJatuhTempo,
-                'items' => [[
-                    'nama' => 'Langganan Internet '.$cst['paket'].' - '.now()->parse($periode.'-01')->translatedFormat('F Y'),
+        DB::transaction(function () use ($targets, $periode, $tanggalTerbit, $tanggalJatuhTempo, &$created, &$total): void {
+            foreach ($targets as $target) {
+                $tagihan = Tagihan::create([
+                    'pelanggan_id' => $target['pelanggan_id'],
+                    'langganan_id' => $target['langganan_id'],
+                    'no_invoice' => $this->nextInvoiceNumber(),
+                    'periode' => $periode,
+                    'tipe' => 'bulanan',
+                    'tanggal_tagihan' => $tanggalTerbit,
+                    'jatuh_tempo' => $tanggalJatuhTempo,
+                    'akhir_masa_tenggang' => now()->parse($tanggalJatuhTempo)->addDays(7)->toDateString(),
+                    'subtotal' => $target['total'],
+                    'diskon' => 0,
+                    'biaya_admin' => 0,
+                    'ppn' => 0,
+                    'total_tagihan' => $target['total'],
+                    'total_dibayar' => 0,
+                    'status' => 'belum_bayar',
+                ]);
+
+                $tagihan->detail()->create([
+                    'deskripsi' => mb_substr($target['deskripsi'], 0, 200),
                     'qty' => 1,
-                    'harga' => $target['total'],
-                ]],
-                'subtotal' => $target['total'],
-                'diskon' => 0,
-                'biaya_admin' => 0,
-                'ppn' => 0,
-                'total' => $target['total'],
-                'status' => 'unpaid',
-                'metode_pembayaran' => null,
-                'tanggal_bayar' => null,
-                'pppoe_username' => $cst['pppoe_username'],
-                'router' => $cst['router'],
-                'wilayah' => $cst['wilayah'],
-                'odp' => $cst['odp'],
-                'audit_log' => [[
-                    'waktu' => now()->format('Y-m-d H:i'),
-                    'aksi' => 'created',
-                    'catatan' => 'Generate massal periode '.$periode.($target['prorata_note'] ? ' ('.$target['prorata_note'].')' : ''),
-                ]],
-            ], isCreate: true);
-            $created++;
-            $total += $target['total'];
-        }
+                    'harga_satuan' => $target['total'],
+                    'subtotal' => $target['total'],
+                ]);
+
+                $this->documents->issue($tagihan);
+
+                $created++;
+                $total += $target['total'];
+            }
+        });
 
         return ['created' => $created, 'total' => $total];
     }
@@ -312,7 +415,29 @@ class BillingInvoiceRepository
      */
     public function createManual(array $data): array
     {
-        $items = array_values(array_filter($data['items'], fn (array $item) => $item['nama'] !== '' && (float) $item['harga'] > 0));
+        $pelanggan = Pelanggan::query()->where('kode_pelanggan', $data['no_cst'])->first();
+
+        if ($pelanggan === null) {
+            throw ValidationException::withMessages(['no_cst' => 'Pelanggan dengan kode tersebut tidak ditemukan.']);
+        }
+
+        $langganan = Langganan::query()
+            ->where('pelanggan_id', $pelanggan->id)
+            ->orderByRaw("case when status = 'aktif' then 0 else 1 end")
+            ->orderByDesc('id')
+            ->first();
+
+        if ($langganan === null) {
+            throw ValidationException::withMessages([
+                'no_cst' => 'Pelanggan ini belum punya langganan, jadi invoice belum bisa dibuat. Buat langganan lebih dulu.',
+            ]);
+        }
+
+        $items = array_values(array_filter(
+            $data['items'],
+            fn (array $item) => ($item['nama'] ?? '') !== '' && (float) ($item['harga'] ?? 0) > 0,
+        ));
+
         $subtotal = 0.0;
         foreach ($items as $item) {
             $subtotal += (float) $item['harga'] * (int) $item['qty'];
@@ -320,44 +445,50 @@ class BillingInvoiceRepository
 
         $diskon = (float) ($data['diskon'] ?? 0);
         $biayaAdmin = (float) ($data['biaya_admin'] ?? 0);
-        $ppn = $data['ppn_enabled'] ? floor($subtotal * 0.11) : 0;
+        $ppn = ! empty($data['ppn_enabled']) ? floor($subtotal * 0.11) : 0.0;
         $total = max(0, $subtotal - $diskon + $biayaAdmin + $ppn);
+        $periode = filled($data['periode'] ?? null) ? $data['periode'] : now()->format('Y-m');
 
-        $cst = $this->customerById($data['no_cst']);
+        if (Tagihan::query()->where('langganan_id', $langganan->id)->where('periode', $periode)->exists()) {
+            throw ValidationException::withMessages([
+                'periode' => 'Invoice untuk langganan ini pada periode '.$periode.' sudah ada. Pilih periode lain.',
+            ]);
+        }
 
-        $record = [
-            'no_invoice' => $this->nextInvoiceNumber(),
-            'no_cst' => $data['no_cst'],
-            'nama' => $cst['nama'] ?? $data['no_cst'],
-            'no_hp' => $cst['no_hp'] ?? '',
-            'tipe' => $data['tipe'],
-            'paket' => $cst['paket'] ?? '',
-            'periode' => $data['periode'] ?? now()->format('Y-m'),
-            'tanggal_terbit' => $data['tanggal_terbit'],
-            'tanggal_jatuh_tempo' => $data['tanggal_jatuh_tempo'],
-            'items' => $items,
-            'subtotal' => $subtotal,
-            'diskon' => $diskon,
-            'biaya_admin' => $biayaAdmin,
-            'ppn' => $ppn,
-            'total' => $total,
-            'status' => 'unpaid',
-            'metode_pembayaran' => null,
-            'tanggal_bayar' => null,
-            'pppoe_username' => $cst['pppoe_username'] ?? null,
-            'router' => $cst['router'] ?? null,
-            'wilayah' => $cst['wilayah'] ?? null,
-            'odp' => $cst['odp'] ?? null,
-            'audit_log' => [[
-                'waktu' => now()->format('Y-m-d H:i'),
-                'aksi' => 'created',
-                'catatan' => 'Invoice manual dibuat oleh admin',
-            ]],
-        ];
+        $tagihan = DB::transaction(function () use ($data, $pelanggan, $langganan, $items, $subtotal, $diskon, $biayaAdmin, $ppn, $total, $periode): Tagihan {
+            $tagihan = Tagihan::create([
+                'pelanggan_id' => $pelanggan->id,
+                'langganan_id' => $langganan->id,
+                'no_invoice' => $this->nextInvoiceNumber(),
+                'periode' => $periode,
+                'tipe' => $data['tipe'],
+                'tanggal_tagihan' => $data['tanggal_terbit'],
+                'jatuh_tempo' => $data['tanggal_jatuh_tempo'],
+                'akhir_masa_tenggang' => now()->parse($data['tanggal_jatuh_tempo'])->addDays((int) $langganan->masa_tenggang_hari)->toDateString(),
+                'subtotal' => $subtotal,
+                'diskon' => $diskon,
+                'biaya_admin' => $biayaAdmin,
+                'ppn' => $ppn,
+                'total_tagihan' => $total,
+                'total_dibayar' => 0,
+                'status' => 'belum_bayar',
+            ]);
 
-        $this->saveOverride($record['no_invoice'], $record, isCreate: true);
+            foreach ($items as $item) {
+                $tagihan->detail()->create([
+                    'deskripsi' => mb_substr((string) $item['nama'], 0, 200),
+                    'qty' => (int) $item['qty'],
+                    'harga_satuan' => (float) $item['harga'],
+                    'subtotal' => (float) $item['harga'] * (int) $item['qty'],
+                ]);
+            }
 
-        return $record;
+            $this->documents->issue($tagihan);
+
+            return $tagihan;
+        });
+
+        return $this->mapRow($this->query()->whereKey($tagihan->getKey())->firstOrFail());
     }
 
     /**
@@ -367,47 +498,86 @@ class BillingInvoiceRepository
      */
     public function recordPayment(string $noInvoice, string $metode, ?string $catatan = null): ?array
     {
-        $record = $this->find($noInvoice);
-        if ($record === null || $record['status'] === 'paid') {
+        $tagihan = $this->query()->where('no_invoice', $noInvoice)->first();
+        if ($tagihan === null || in_array($tagihan->status, ['lunas', 'dibatalkan'], true)) {
             return null;
         }
 
-        $record['status'] = 'paid';
-        $record['metode_pembayaran'] = $metode;
-        $record['tanggal_bayar'] = now()->toDateString();
-        $record['audit_log'] = array_merge($record['audit_log'] ?? [], [[
-            'waktu' => now()->format('Y-m-d H:i'),
-            'aksi' => 'paid',
-            'catatan' => 'Pembayaran dicatat ('.$metode.')'.($catatan ? ' - '.$catatan : ''),
-        ]]);
+        $nominal = max(0, (float) $tagihan->total_tagihan - (float) $tagihan->total_dibayar);
+        if ($nominal <= 0) {
+            $nominal = (float) $tagihan->total_tagihan;
+        }
 
-        $this->saveOverride($noInvoice, $record);
+        $enum = $this->metodeToEnum($metode);
 
-        return $record;
+        DB::transaction(function () use ($tagihan, $metode, $catatan, $nominal, $enum): void {
+            // Pelunasan manual untuk intent pending bernominal sama menyelesaikan baris itu,
+            // supaya tidak ada baris dobel dan jejak kanal asal tetap tersimpan.
+            $intent = Pembayaran::query()
+                ->where('tagihan_id', $tagihan->id)
+                ->where('status', 'pending')
+                ->where('nominal', $nominal)
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($intent !== null) {
+                $intent->forceFill([
+                    'dibayar_at' => now(),
+                    'verified_by' => auth()->id(),
+                    'status' => 'berhasil',
+                    'provider_payload' => array_filter([
+                        ...(array) ($intent->provider_payload ?? []),
+                        ...($catatan ? ['catatan' => $catatan] : []),
+                    ]),
+                ])->save();
+            } else {
+                Pembayaran::create([
+                    'tagihan_id' => $tagihan->id,
+                    'payment_gateway_id' => $this->gateways->idFor($enum),
+                    'metode' => $enum,
+                    'nominal' => $nominal,
+                    'dibayar_at' => now(),
+                    'verified_by' => auth()->id(),
+                    'status' => 'berhasil',
+                    'provider_payload' => $catatan ? ['catatan' => $catatan] : null,
+                ]);
+            }
+
+            $tagihan->forceFill([
+                'total_dibayar' => (float) $tagihan->total_dibayar + $nominal,
+                'status' => 'lunas',
+                'metode_bayar' => $metode,
+                'paid_at' => now(),
+            ])->save();
+        });
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'aksi' => 'payment_recorded',
+            'modul' => 'billing',
+            'deskripsi' => 'Pembayaran '.$metode.' dicatat untuk '.$noInvoice,
+            'metadata' => ['no_invoice' => $noInvoice, 'metode' => $metode, 'nominal' => $nominal],
+        ]);
+
+        return $this->find($noInvoice);
     }
 
     /**
-     * Tandai invoice sebagai pending verifikasi.
+     * Tandai invoice menunggu konfirmasi pembayaran.
      *
      * @return array<string, mixed>|null
      */
     public function markPending(string $noInvoice): ?array
     {
-        $record = $this->find($noInvoice);
-        if ($record === null) {
+        $tagihan = $this->query()->where('no_invoice', $noInvoice)->first();
+        if ($tagihan === null || in_array($tagihan->status, ['lunas', 'dibatalkan'], true)) {
             return null;
         }
 
-        $record['status'] = 'pending';
-        $record['audit_log'] = array_merge($record['audit_log'] ?? [], [[
-            'waktu' => now()->format('Y-m-d H:i'),
-            'aksi' => 'pending',
-            'catatan' => 'Menunggu konfirmasi pembayaran',
-        ]]);
+        $tagihan->forceFill(['status' => 'sebagian'])->save();
 
-        $this->saveOverride($noInvoice, $record);
-
-        return $record;
+        return $this->find($noInvoice);
     }
 
     /**
@@ -417,56 +587,73 @@ class BillingInvoiceRepository
      */
     public function void(string $noInvoice, ?string $alasan = null): ?array
     {
-        $record = $this->find($noInvoice);
-        if ($record === null || $record['status'] === 'paid') {
+        $tagihan = $this->query()->where('no_invoice', $noInvoice)->first();
+        if ($tagihan === null || $tagihan->status === 'lunas') {
             return null;
         }
 
-        $record['status'] = 'void';
-        $record['audit_log'] = array_merge($record['audit_log'] ?? [], [[
-            'waktu' => now()->format('Y-m-d H:i'),
-            'aksi' => 'void',
-            'catatan' => 'Invoice dibatalkan'.($alasan ? ': '.$alasan : ''),
-        ]]);
+        $tagihan->forceFill([
+            'status' => 'dibatalkan',
+            'voided_at' => now(),
+            'void_reason' => $alasan,
+        ])->save();
 
-        $this->saveOverride($noInvoice, $record);
+        $this->documents->void($tagihan);
 
-        return $record;
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'aksi' => 'invoice_voided',
+            'modul' => 'billing',
+            'deskripsi' => 'Invoice '.$noInvoice.' dibatalkan'.($alasan ? ': '.$alasan : ''),
+            'metadata' => ['no_invoice' => $noInvoice],
+        ]);
+
+        return $this->find($noInvoice);
     }
 
     /**
-     * Tandai invoice terkirim via WhatsApp.
+     * Catat pengingat WhatsApp yang dikirim.
      *
      * @return array<string, mixed>|null
      */
     public function markWaSent(string $noInvoice, string $template): ?array
     {
-        $record = $this->find($noInvoice);
-        if ($record === null) {
+        $tagihan = $this->query()->where('no_invoice', $noInvoice)->first();
+
+        if ($tagihan === null) {
             return null;
         }
 
-        $record['audit_log'] = array_merge($record['audit_log'] ?? [], [[
-            'waktu' => now()->format('Y-m-d H:i'),
-            'aksi' => 'sent_wa',
-            'catatan' => 'Pengingat dikirim via WhatsApp ('.$template.')',
-        ]]);
+        // Riwayat kirim per kanal (tabel pengingat_tagihan), bukan hanya audit.
+        $this->documents->recordReminder(
+            $tagihan,
+            'whatsapp',
+            (string) ($tagihan->pelanggan?->no_hp ?? ''),
+            $template,
+            'sent',
+            'wa.me deep link dibuka operator',
+        );
 
-        $this->saveOverride($noInvoice, $record);
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'aksi' => 'wa_reminder',
+            'modul' => 'billing',
+            'deskripsi' => 'Pengingat WhatsApp ('.$template.') untuk '.$noInvoice,
+            'metadata' => ['no_invoice' => $noInvoice, 'template' => $template],
+        ]);
 
-        return $record;
+        return $this->find($noInvoice);
     }
 
     public function nextInvoiceNumber(): string
     {
-        $seq = (int) Session::get(self::SESSION_SEQ, 92);
+        $prefix = 'INV-'.now()->format('Ym').'-';
 
         do {
-            $seq++;
-            $candidate = 'INV-'.now()->format('Ym').'-'.str_pad((string) $seq, '4', '0', STR_PAD_LEFT);
-        } while ($this->find($candidate) !== null);
-
-        Session::put(self::SESSION_SEQ, $seq);
+            $last = DB::table('tagihan')->where('no_invoice', 'like', $prefix.'%')->max('no_invoice');
+            $seq = $last === null ? 1 : ((int) substr((string) $last, -4)) + 1;
+            $candidate = $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        } while (DB::table('tagihan')->where('no_invoice', $candidate)->exists());
 
         return $candidate;
     }
@@ -476,91 +663,324 @@ class BillingInvoiceRepository
      */
     public function customers(): Collection
     {
-        return $this->activeCustomers();
+        return $this->activeCustomers()->map(fn ($pelanggan) => $this->customerRow($pelanggan));
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function customerById(string $noCst): ?array
     {
-        return $this->allCustomers()->firstWhere('id', $noCst);
+        $pelanggan = Pelanggan::query()
+            ->with($this->customerRelations())
+            ->where('kode_pelanggan', $noCst)
+            ->first();
+
+        return $pelanggan === null ? null : $this->customerRow($pelanggan);
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    public function routers(): Collection
+    {
+        return DB::table('routers')->orderBy('nama_router')->pluck('nama_router')->values();
+    }
+
+    /**
+     * Opsi target generate massal yang mencerminkan data DB: per mitra + Langsung.
+     *
+     * @return \Illuminate\Support\Collection<int, array{value: string, label: string}>
+     */
+    public function batchTargetOptions(): Collection
+    {
+        $options = collect();
+
+        $mitraActive = \App\Models\Mitra::query()
+            ->where('status', 'aktif')
+            ->whereNull('deleted_at')
+            ->orderBy('nama_mitra')
+            ->get(['id', 'nama_mitra']);
+
+        $hasLangsung = Pelanggan::query()->whereNull('mitra_id')->active()->exists();
+
+        foreach ($mitraActive as $mitra) {
+            $options->push(['value' => 'mitra:'.$mitra->id, 'label' => 'Mitra: '.$mitra->nama_mitra]);
+        }
+
+        if ($hasLangsung) {
+            $options->push(['value' => 'langsung', 'label' => 'Langsung / Tanpa Mitra']);
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return Builder<Tagihan>
+     */
+    private function query()
+    {
+        return Tagihan::query()->with([
+            'pelanggan.mitra',
+            'langganan.paketInternet',
+            'detail',
+            'pembayaran' => fn ($q) => $q->where('status', 'berhasil'),
+        ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function customerRelations(): array
+    {
+        return ['langganan' => fn ($q) => $q->orderByRaw("case when status = 'aktif' then 0 else 1 end")->orderByDesc('id'), 'langganan.paketInternet'];
+    }
+
+    /**
+     * @return Collection<int, Pelanggan>
+     */
+    private function activeCustomers(): Collection
+    {
+        $scopeIds = $this->scopePelangganIds();
+
+        return Pelanggan::query()
+            ->with($this->customerRelations())
+            ->active()
+            ->when($scopeIds !== null, fn ($q) => $q->whereIn('id', $scopeIds))
+            ->orderBy('kode_pelanggan')
+            ->get();
     }
 
     /**
      * @return Collection<int, array<string, mixed>>
      */
-    public function routers(): Collection
+    private function batchTargets(string $periode, string $targetRouter, bool $prorata): Collection
     {
-        return $this->allCustomers()
-            ->pluck('router')
-            ->filter(fn ($value) => filled($value))
-            ->unique()
-            ->sort()
+        $billed = DB::table('tagihan')->where('periode', $periode)->pluck('langganan_id')->all();
+        [$year, $month] = array_map('intval', explode('-', $periode));
+        $firstOfPeriod = now()->setDate($year, $month, 1)->startOfDay();
+        $daysInMonth = $firstOfPeriod->daysInMonth;
+
+        return Langganan::query()
+            ->with(['pelanggan', 'paketInternet'])
+            ->where('status', 'aktif')
+            ->whereHas('pelanggan', fn ($q) => $q->active())
+            ->orderBy('id')
+            ->get()
+            ->reject(fn (Langganan $langganan) => in_array($langganan->id, $billed, true))
+            ->filter(fn (Langganan $langganan) => $this->matchesTarget($langganan->pelanggan, $targetRouter))
+            ->map(function (Langganan $langganan) use ($prorata, $periode, $firstOfPeriod, $daysInMonth): ?array {
+                $pelanggan = $langganan->pelanggan;
+
+                $harga = (float) ($langganan->harga_snapshot ?: $langganan->paketInternet?->harga ?? 0);
+                $prorataNote = null;
+
+                if ($prorata && $langganan->tanggal_aktivasi !== null && $langganan->tanggal_aktivasi->gt($firstOfPeriod)) {
+                    $daysLeft = $daysInMonth - $langganan->tanggal_aktivasi->day + 1;
+                    $harga = (float) floor($daysLeft / $daysInMonth * $harga);
+                    $prorataNote = "Prorata: {$daysLeft}/{$daysInMonth} hari";
+                }
+
+                $paket = $langganan->paketInternet?->nama_paket ?? '-';
+
+                return [
+                    'no_cst' => $pelanggan->kode_pelanggan,
+                    'nama' => $pelanggan->nama_pelanggan,
+                    'no_hp' => $pelanggan->no_hp,
+                    'paket' => $paket,
+                    'total' => $harga,
+                    'prorata_note' => $prorataNote,
+                    'deskripsi' => 'Langganan Internet '.$paket.' - '.now()->parse($periode.'-01')->translatedFormat('F Y'),
+                    'pelanggan_id' => $pelanggan->id,
+                    'langganan_id' => $langganan->id,
+                ];
+            })
+            ->filter()
             ->values();
     }
 
     /**
-     * @return Collection<int, array<string, mixed>>
+     * Cocokkan pelanggan dengan target generate: 'all', 'langsung' (tanpa mitra),
+     * 'mitra:<id>', atau nama router/POP.
      */
-    private function activeCustomers(): Collection
+    private function matchesTarget(?Pelanggan $pelanggan, string $target): bool
     {
-        return $this->allCustomers()->filter(fn (array $row) => ($row['status'] ?? '') === 'Aktif');
+        if ($target === 'all' || $target === '') {
+            return true;
+        }
+
+        if ($pelanggan === null) {
+            return false;
+        }
+
+        if ($target === 'langsung') {
+            return $pelanggan->mitra_id === null;
+        }
+
+        if (str_starts_with($target, 'mitra:')) {
+            return (int) $pelanggan->mitra_id === (int) substr($target, 6);
+        }
+
+        // Fallback lama: nama router/POP.
+        $router = $this->routerFor((int) $pelanggan->id);
+
+        return ($router->nama_router ?? null) === $target;
     }
 
     /**
-     * @return Collection<int, array<string, mixed>>
+     * @return array<string, mixed>
      */
-    private function allCustomers(): Collection
+    private function mapRow(Tagihan $tagihan): array
     {
-        $path = resource_path('data/cst-internal-mock.json');
+        $pelanggan = $tagihan->pelanggan;
+        $langganan = $tagihan->langganan;
+        $router = $this->routerFor((int) ($pelanggan?->id ?? 0));
+        $payments = $tagihan->pembayaran->sortBy('dibayar_at');
+        $latest = $payments->last();
 
-        if (! File::exists($path)) {
-            return collect();
+        $audit = [[
+            'waktu' => $tagihan->created_at?->format('Y-m-d H:i') ?? '',
+            'aksi' => 'created',
+            'catatan' => 'Invoice diterbitkan',
+        ]];
+
+        foreach ($payments as $payment) {
+            $audit[] = [
+                'waktu' => $payment->dibayar_at?->format('Y-m-d H:i') ?? '',
+                'aksi' => 'paid',
+                'catatan' => 'Pembayaran dicatat ('.$this->methodLabel($payment->metode).')',
+            ];
         }
 
-        return collect(File::json($path)['customers'] ?? []);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function seed(): array
-    {
-        $path = resource_path('data/billing-mock.json');
-
-        if (! File::exists($path)) {
-            return [];
+        if ($tagihan->voided_at !== null) {
+            $audit[] = [
+                'waktu' => $tagihan->voided_at->format('Y-m-d H:i'),
+                'aksi' => 'void',
+                'catatan' => 'Invoice dibatalkan'.($tagihan->void_reason ? ': '.$tagihan->void_reason : ''),
+            ];
         }
 
-        return File::json($path);
-    }
+        foreach ($this->activityLogsFor($tagihan->no_invoice) as $log) {
+            $audit[] = [
+                'waktu' => $log->created_at?->format('Y-m-d H:i') ?? '',
+                'aksi' => $log->aksi,
+                'catatan' => (string) $log->deskripsi,
+            ];
+        }
 
-    private function paketHarga(string $paket): float
-    {
-        $prices = [
-            'KiNet Home 10' => 125000,
-            'KiNet Home 20' => 150000,
-            'KiNet Home 30' => 200000,
-            'KiNet Bisnis 50' => 450000,
-            'KiNet Bisnis 100' => 750000,
+        usort($audit, fn (array $a, array $b) => strcmp($a['waktu'], $b['waktu']));
+
+        return [
+            'no_invoice' => $tagihan->no_invoice,
+            'no_cst' => $pelanggan?->kode_pelanggan ?? '-',
+            'nama' => $pelanggan?->nama_pelanggan ?? '-',
+            'mitra' => $pelanggan?->mitra?->nama_mitra,
+            'kode_mitra' => $pelanggan?->mitra?->kode_mitra,
+            'no_hp' => $pelanggan?->no_hp ?? '',
+            'email' => $pelanggan?->email ?? null,
+            'alamat_pasang' => $pelanggan?->alamat_pasang ?? null,
+            'tipe' => $tagihan->tipe ?: 'bulanan',
+            'paket' => $langganan?->paketInternet?->nama_paket ?? '-',
+            'periode' => $tagihan->periode,
+            'tanggal_terbit' => $tagihan->tanggal_tagihan?->toDateString() ?? '',
+            'tanggal_jatuh_tempo' => $tagihan->jatuh_tempo?->toDateString() ?? '',
+            'subtotal' => (float) $tagihan->subtotal,
+            'diskon' => (float) $tagihan->diskon,
+            'biaya_admin' => (float) $tagihan->biaya_admin,
+            'ppn' => (float) $tagihan->ppn,
+            'total' => (float) $tagihan->total_tagihan,
+            'status' => self::STATUS_TO_EN[$tagihan->status] ?? $tagihan->status,
+            'metode_pembayaran' => $tagihan->metode_bayar ?? ($latest ? $this->methodLabel($latest->metode) : null),
+            'tanggal_bayar' => $tagihan->paid_at?->toDateString() ?? $latest?->dibayar_at?->toDateString(),
+            'items' => $tagihan->detail
+                ->map(fn ($detail) => [
+                    'nama' => $detail->deskripsi,
+                    'qty' => (int) $detail->qty,
+                    'harga' => (float) $detail->harga_satuan,
+                ])
+                ->values()
+                ->all(),
+            'pppoe_username' => $langganan?->pppoe_username,
+            'router' => $router->nama_router ?? null,
+            'wilayah' => $router->lokasi ?? null,
+            'odp' => $router->service_name ?? null,
+            'audit_log' => $audit,
         ];
-
-        return $prices[$paket] ?? 150000;
     }
 
     /**
-     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
      */
-    private function saveOverride(string $noInvoice, array $values, bool $isCreate = false): void
+    private function customerRow(Pelanggan $pelanggan): array
     {
-        if ($isCreate) {
-            $overrides = Session::get(self::SESSION_OVERRIDES, []);
-            $overrides[$noInvoice] = $values;
-            Session::put(self::SESSION_OVERRIDES, $overrides);
+        $langganan = $pelanggan->langganan->first(fn (Langganan $l) => $l->status === 'aktif') ?? $pelanggan->langganan->first();
+        $router = $this->routerFor((int) $pelanggan->id);
 
-            return;
+        return [
+            'id' => $pelanggan->kode_pelanggan,
+            'nama' => $pelanggan->nama_pelanggan,
+            'no_hp' => $pelanggan->no_hp,
+            'paket' => $langganan?->paketInternet?->nama_paket ?? '-',
+            'tanggal_aktivasi' => $langganan?->tanggal_aktivasi?->toDateString(),
+            'pppoe_username' => $langganan?->pppoe_username,
+            'router' => $router->nama_router ?? null,
+            'wilayah' => $router->lokasi ?? null,
+            'odp' => $router->service_name ?? null,
+            'status' => 'Aktif',
+        ];
+    }
+
+    private function wilayahFor(int $pelangganId): string
+    {
+        $router = $this->routerFor($pelangganId);
+
+        return $router->lokasi ?? $router->nama_router ?? '-';
+    }
+
+    private function routerFor(int $pelangganId): ?object
+    {
+        if ($this->routerMap === null) {
+            $this->routerMap = DB::table('pelanggan_router as pr')
+                ->join('routers as r', 'r.id', '=', 'pr.router_id')
+                ->orderBy('pr.id')
+                ->get(['pr.pelanggan_id', 'r.nama_router', 'r.lokasi', 'pr.service_name'])
+                ->unique('pelanggan_id')
+                ->keyBy('pelanggan_id');
         }
 
-        $overrides = Session::get(self::SESSION_OVERRIDES, []);
-        $overrides[$noInvoice] = array_replace($overrides[$noInvoice] ?? [], $values);
-        Session::put(self::SESSION_OVERRIDES, $overrides);
+        return $this->routerMap->get($pelangganId);
+    }
+
+    /**
+     * @return Collection<int, ActivityLog>
+     */
+    private function activityLogsFor(string $noInvoice): Collection
+    {
+        return ActivityLog::query()
+            ->where('modul', 'billing')
+            ->whereRaw("metadata->>'no_invoice' = ?", [$noInvoice])
+            ->orderBy('created_at')
+            ->limit(20)
+            ->get();
+    }
+
+    private function metodeToEnum(string $metode): string
+    {
+        return match ($metode) {
+            'midtrans' => 'qris',
+            'cash', 'transfer' => 'transfer_manual',
+            default => 'transfer_manual',
+        };
+    }
+
+    private function methodLabel(?string $metode): string
+    {
+        return match ($metode) {
+            'qris' => 'midtrans',
+            'virtual_account' => 'transfer',
+            'transfer_manual' => 'transfer',
+            null => '-',
+            default => $metode,
+        };
     }
 }

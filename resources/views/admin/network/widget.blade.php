@@ -3,7 +3,7 @@
 @section('page-title', 'Widget Jaringan')
 
 @push('styles')
-    <link href="{{ asset('assets/css/dashboard-modular.css') }}?v=1" rel="stylesheet">
+    <link href="{{ asset('assets/css/dashboard-modular.css') }}?v=10" rel="stylesheet">
 @endpush
 
 @section('content')
@@ -21,6 +21,8 @@
                 <p>Ringkasan sinkronisasi AAA: NAS aktif, sesi RADIUS, dan kondisi outbox.</p>
             </div>
         </section>
+
+        <x-network.tabs active="widget" />
 
         <section class="dash-section" aria-labelledby="network-widget-stats">
             <header class="dash-section-head">

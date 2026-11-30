@@ -17,7 +17,7 @@
             "status_since": "2026-11-02",
             "pppoe_username": "andi.saputra",
             "pppoe_password": "Knt#Andi2026",
-            "paket": "KiNet Home 20",
+            "paket": "KiyNet Home 20",
             "bandwidth": "20 Mbps / 5 Mbps",
             "profile": "home-20m",
             "router": "Router Medan Kota",
@@ -32,7 +32,7 @@
                     "at": "2026-11-02 09:14",
                     "from": "Isolir",
                     "to": "Aktif",
-                    "by": "Admin KiNet",
+                    "by": "Admin KiyNet",
                     "note": "Pembayaran diterima via QRIS, layanan dipulihkan."
                 },
                 {
@@ -83,9 +83,9 @@
             "package_changes": [
                 {
                     "tanggal": "2026-10-12",
-                    "from": "KiNet Home 10",
-                    "to": "KiNet Home 20",
-                    "by": "Admin KiNet",
+                    "from": "KiyNet Home 10",
+                    "to": "KiyNet Home 20",
+                    "by": "Admin KiyNet",
                     "note": "Upgrade paket saat instalasi."
                 }
             ],
@@ -138,7 +138,7 @@
             "status_since": "2026-11-08",
             "pppoe_username": "siti.rahmawati",
             "pppoe_password": "Knt#Siti2026",
-            "paket": "KiNet Home 30",
+            "paket": "KiyNet Home 30",
             "bandwidth": "30 Mbps / 10 Mbps",
             "profile": "home-30m",
             "router": "Router Medan Kota",
@@ -204,9 +204,9 @@
             "package_changes": [
                 {
                     "tanggal": "2026-06-14",
-                    "from": "KiNet Home 20",
-                    "to": "KiNet Home 30",
-                    "by": "Admin KiNet",
+                    "from": "KiyNet Home 20",
+                    "to": "KiyNet Home 30",
+                    "by": "Admin KiyNet",
                     "note": "Permintaan upgrade dari pelanggan."
                 }
             ],
@@ -252,7 +252,7 @@
             "status_since": "2026-10-25",
             "pppoe_username": "budi.santoso",
             "pppoe_password": "Knt#Budi2026",
-            "paket": "KiNet Home 10",
+            "paket": "KiyNet Home 10",
             "bandwidth": "10 Mbps / 3 Mbps",
             "profile": "home-10m",
             "router": "Router Binjai",
@@ -267,7 +267,7 @@
                     "at": "2026-10-30 10:12",
                     "from": "Isolir",
                     "to": "Isolir",
-                    "by": "Admin KiNet",
+                    "by": "Admin KiyNet",
                     "note": "Percobaan pemulihan manual gagal, gateway tidak merespons."
                 },
                 {
@@ -365,7 +365,7 @@
             "status_since": "2026-11-09",
             "pppoe_username": "nur.aisyah",
             "pppoe_password": "Knt#Nur2026",
-            "paket": "KiNet Home 20",
+            "paket": "KiyNet Home 20",
             "bandwidth": "20 Mbps / 5 Mbps",
             "profile": "home-20m",
             "router": "Router Deli Serdang",
@@ -380,7 +380,7 @@
                     "at": "2026-11-09 15:42",
                     "from": "Baru",
                     "to": "Pending",
-                    "by": "Admin KiNet",
+                    "by": "Admin KiyNet",
                     "note": "Registrasi dari kanal WhatsApp, menunggu jadwal instalasi."
                 }
             ],
@@ -414,7 +414,7 @@
             "status_since": "2026-11-05",
             "pppoe_username": "rizky.pratama",
             "pppoe_password": "Knt#Rizky2026",
-            "paket": "KiNet Bisnis 50",
+            "paket": "KiyNet Bisnis 50",
             "bandwidth": "50 Mbps / 25 Mbps",
             "profile": "biz-50m",
             "router": "Router Tebing Tinggi",
@@ -429,7 +429,7 @@
                     "at": "2026-11-05 16:40",
                     "from": "Aktif",
                     "to": "Suspend",
-                    "by": "Admin KiNet",
+                    "by": "Admin KiyNet",
                     "note": "Permintaan pelanggan, relokasi kantor sementara."
                 },
                 {
@@ -480,9 +480,9 @@
             "package_changes": [
                 {
                     "tanggal": "2026-05-20",
-                    "from": "KiNet Bisnis 30",
-                    "to": "KiNet Bisnis 50",
-                    "by": "Admin KiNet",
+                    "from": "KiyNet Bisnis 30",
+                    "to": "KiyNet Bisnis 50",
+                    "by": "Admin KiyNet",
                     "note": "Penambahan kapasitas untuk tim operasional."
                 }
             ],
@@ -521,7 +521,7 @@
             "status_since": "2026-09-01",
             "pppoe_username": "maya.lestari",
             "pppoe_password": "Knt#Maya2025",
-            "paket": "KiNet Home 10",
+            "paket": "KiyNet Home 10",
             "bandwidth": "10 Mbps / 3 Mbps",
             "profile": "home-10m",
             "router": "Router Medan Kota",
@@ -536,7 +536,7 @@
                     "at": "2026-09-01 11:00",
                     "from": "Aktif",
                     "to": "Berhenti",
-                    "by": "Admin KiNet",
+                    "by": "Admin KiyNet",
                     "note": "Pelanggan pindah domisili, perangkat ditarik."
                 },
                 {
@@ -605,7 +605,7 @@
             "status_since": "2026-08-02",
             "pppoe_username": "fajar.nugroho",
             "pppoe_password": "Knt#Fajar2026",
-            "paket": "KiNet Bisnis 100",
+            "paket": "KiyNet Bisnis 100",
             "bandwidth": "100 Mbps / 50 Mbps",
             "profile": "biz-100m",
             "router": "Router Binjai",
@@ -657,9 +657,9 @@
             "package_changes": [
                 {
                     "tanggal": "2026-09-15",
-                    "from": "KiNet Bisnis 50",
-                    "to": "KiNet Bisnis 100",
-                    "by": "Admin KiNet",
+                    "from": "KiyNet Bisnis 50",
+                    "to": "KiyNet Bisnis 100",
+                    "by": "Admin KiyNet",
                     "note": "Permintaan upgrade bandwidth untuk kantor cabang."
                 }
             ],
@@ -697,7 +697,7 @@
             "status_since": "2026-10-08",
             "pppoe_username": "dewi.anggraini",
             "pppoe_password": "Knt#Dewi2026",
-            "paket": "KiNet Home 30",
+            "paket": "KiyNet Home 30",
             "bandwidth": "30 Mbps / 10 Mbps",
             "profile": "home-30m",
             "router": "Router Deli Serdang",

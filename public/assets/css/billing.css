@@ -216,6 +216,11 @@
 
 .bill-metric-sub { font-size: .8rem; color: var(--bill-muted); }
 
+/* Tile metric bisa diklik → filter daftar invoice */
+a.bill-metric--link { text-decoration: none; transition: transform .12s ease, box-shadow .12s ease; }
+a.bill-metric--link:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15, 23, 42, .12); }
+a.bill-metric--link:focus-visible { outline: 2px solid var(--bill-primary); outline-offset: 2px; }
+
 .bill-metric-value--danger { color: #ef4444; }
 .bill-metric-value--ok { color: #10b981; }
 .bill-metric-value--warn { color: #f59e0b; }
@@ -388,3 +393,184 @@ textarea.bill-wa-preview {
     .bill-actions .bill-btn { flex: 1; justify-content: center; }
     .bill-item-row { grid-template-columns: 1fr 60px 120px 30px; }
 }
+
+/* ---------- Modal billing (Buat Invoice Manual, Generate Massal, Pengingat WA, Catat Pelunasan)
+   Satu-satunya sumber gaya: meniru persis modal Tambah/Edit mitra (#mitraFormModal). ---------- */
+#manualInvoiceModal .modal-header,
+#payModal .modal-header,
+#generateModal .modal-header,
+#waModal .modal-header { position: relative; align-items: flex-start; margin: 0 0 12px; padding: 14px 20px; border-bottom: 1px solid #bfdbfe; border-radius: 12px 12px 0 0; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+#manualInvoiceModal .modal-header .btn-close,
+#payModal .modal-header .btn-close,
+#generateModal .modal-header .btn-close,
+#waModal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; z-index: 2; }
+#manualInvoiceModal .customer-form-header-card,
+#payModal .customer-form-header-card,
+#generateModal .customer-form-header-card,
+#waModal .customer-form-header-card { padding: 0 40px 0 0; border: 0; background: transparent; }
+#manualInvoiceModal .modal-body,
+#payModal .modal-body,
+#generateModal .modal-body,
+#waModal .modal-body { padding: 8px 10px; }
+#manualInvoiceModal .customer-form-fields-card,
+#payModal .customer-form-fields-card,
+#generateModal .customer-form-fields-card,
+#waModal .customer-form-fields-card { padding: 14px; border: 1px solid #e5e7eb; border-top: 3px solid #3b82f6; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgb(15 23 42 / 6%); }
+#manualInvoiceModal .customer-form-fields-card .form-label,
+#payModal .customer-form-fields-card .form-label,
+#generateModal .customer-form-fields-card .form-label,
+#waModal .customer-form-fields-card .form-label { margin-bottom: 4px; font-size: 11px; font-weight: 600; color: #334155; }
+#manualInvoiceModal .customer-form-fields-card .form-control,
+#manualInvoiceModal .customer-form-fields-card .form-select,
+#payModal .customer-form-fields-card .form-control,
+#payModal .customer-form-fields-card .form-select,
+#generateModal .customer-form-fields-card .form-control,
+#generateModal .customer-form-fields-card .form-select,
+#waModal .customer-form-fields-card .form-control,
+#waModal .customer-form-fields-card .form-select { border: 1px solid #dbe2ea; border-radius: 7px; font-size: 12.5px; }
+#manualInvoiceModal .customer-form-fields-card textarea.form-control,
+#payModal .customer-form-fields-card textarea.form-control,
+#generateModal .customer-form-fields-card textarea.form-control,
+#waModal .customer-form-fields-card textarea.form-control { min-height: 70px; }
+
+/* Ukuran kontrol mengikuti modal mitra (mitra-management.css) */
+#manualInvoiceModal .form-select,
+#payModal .form-select,
+#generateModal .form-select,
+#waModal .form-select { height: 38px; min-height: 38px; padding: 7px 34px 7px 12px; font-size: 13px; line-height: 20px; }
+#manualInvoiceModal .form-control,
+#payModal .form-control,
+#generateModal .form-control,
+#waModal .form-control { height: 38px; min-height: 38px; padding: 7px 12px; font-size: 13px; line-height: 20px; }
+#manualInvoiceModal textarea.form-control,
+#payModal textarea.form-control,
+#generateModal textarea.form-control,
+#waModal textarea.form-control { height: auto; min-height: 92px; padding: 8px 12px; line-height: 1.5; }
+#manualInvoiceModal .form-label,
+#payModal .form-label,
+#generateModal .form-label,
+#waModal .form-label { font-size: 12px; }
+/* Preview WA tetap kotak pesan, tidak dipaksa tinggi input */
+#waModal textarea.bill-wa-preview { height: auto; min-height: 190px; padding: .8rem; font-size: .85rem; line-height: 1.55; }
+
+/* Mode gelap: sama dengan modal mitra */
+[data-theme="dark"] #manualInvoiceModal .modal-header,
+[data-theme="dark"] #payModal .modal-header,
+[data-theme="dark"] #generateModal .modal-header,
+[data-theme="dark"] #waModal .modal-header { border-bottom-color: #1e40af; background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%); }
+[data-theme="dark"] #manualInvoiceModal .modal-title,
+[data-theme="dark"] #payModal .modal-title,
+[data-theme="dark"] #generateModal .modal-title,
+[data-theme="dark"] #waModal .modal-title { color: #f1f5f9; }
+[data-theme="dark"] #manualInvoiceModal .customer-form-header-card .text-muted,
+[data-theme="dark"] #payModal .customer-form-header-card .text-muted,
+[data-theme="dark"] #generateModal .customer-form-header-card .text-muted,
+[data-theme="dark"] #waModal .customer-form-header-card .text-muted { color: #94a3b8 !important; }
+[data-theme="dark"] #manualInvoiceModal .customer-form-fields-card,
+[data-theme="dark"] #payModal .customer-form-fields-card,
+[data-theme="dark"] #generateModal .customer-form-fields-card,
+[data-theme="dark"] #waModal .customer-form-fields-card { border-color: #334155; border-top-color: #60a5fa; background: #1e293b; }
+[data-theme="dark"] #manualInvoiceModal .customer-form-fields-card .form-label,
+[data-theme="dark"] #payModal .customer-form-fields-card .form-label,
+[data-theme="dark"] #generateModal .customer-form-fields-card .form-label,
+[data-theme="dark"] #waModal .customer-form-fields-card .form-label { color: #cbd5e1; }
+[data-theme="dark"] #manualInvoiceModal .customer-form-fields-card .form-control,
+[data-theme="dark"] #manualInvoiceModal .customer-form-fields-card .form-select,
+[data-theme="dark"] #payModal .customer-form-fields-card .form-control,
+[data-theme="dark"] #payModal .customer-form-fields-card .form-select,
+[data-theme="dark"] #generateModal .customer-form-fields-card .form-control,
+[data-theme="dark"] #generateModal .customer-form-fields-card .form-select,
+[data-theme="dark"] #waModal .customer-form-fields-card .form-control,
+[data-theme="dark"] #waModal .customer-form-fields-card .form-select { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+[data-theme="dark"] #manualInvoiceModal .modal-content,
+[data-theme="dark"] #payModal .modal-content,
+[data-theme="dark"] #generateModal .modal-content,
+[data-theme="dark"] #waModal .modal-content { background: #1e293b; border-color: #334155; }
+[data-theme="dark"] #waModal textarea.bill-wa-preview { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+
+/* Metrik billing: 3 kartu per baris, sisanya turun ke bawah */
+.mitra-module .bill-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 0;
+}
+.mitra-module .bill-metrics-card { margin-bottom: 1.5rem; padding: 14px; }
+.mitra-module .bill-metric { padding: 10px 12px; }
+@media (max-width: 992px) {
+    .mitra-module .bill-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+    .mitra-module .bill-metrics { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Autocomplete pelanggan (modal Buat Invoice Manual): dropdown tepat di bawah input */
+.cst-autocomplete { position: relative; }
+.cst-autocomplete .form-control { height: 38px; min-height: 38px; padding: 7px 12px; font-size: 13px; line-height: 20px; }
+.cst-autocomplete-list {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    z-index: 1080;
+    max-height: 220px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid #dbe2ea;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+}
+.cst-autocomplete-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: #334155;
+    cursor: pointer;
+}
+.cst-autocomplete-list li:hover,
+.cst-autocomplete-list li.is-active { background: #eff6ff; }
+.cst-suggest-code {
+    flex: 0 0 auto;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: #eef2f7;
+    color: #1d4ed8;
+    font: 600 10px Inter, Arial, sans-serif;
+    letter-spacing: .02em;
+}
+.cst-suggest-nama { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-theme="dark"] .cst-autocomplete-list { border-color: #334155; background: #1e293b; }
+:root[data-theme="dark"] .cst-autocomplete-list li { color: #cbd5e1; }
+:root[data-theme="dark"] .cst-autocomplete-list li:hover,
+:root[data-theme="dark"] .cst-autocomplete-list li.is-active { background: #1e3a5f; }
+
+/* Tombol Batal (outline) di dalam modal billing: teks harus gelap agar terlihat,
+   karena .mitra-module .btn-outline-secondary memaksa teks putih untuk tombol heading. */
+#manualInvoiceModal .modal-footer .btn-outline-secondary,
+#payModal .modal-footer .btn-outline-secondary,
+#generateModal .modal-footer .btn-outline-secondary,
+#waModal .modal-footer .btn-outline-secondary {
+    color: #334155;
+    border-color: #cbd5e1;
+    background: #f8fafc;
+}
+#manualInvoiceModal .modal-footer .btn-outline-secondary:hover,
+#payModal .modal-footer .btn-outline-secondary:hover,
+#generateModal .modal-footer .btn-outline-secondary:hover,
+#waModal .modal-footer .btn-outline-secondary:hover {
+    color: #1e293b;
+    border-color: #94a3b8;
+    background: #eef2f7;
+}
+
+/* Latar kartu form modal Buat Invoice Manual: biru muda */
+#manualInvoiceModal .customer-form-fields-card { background: #eff6ff; }
+:root[data-theme="dark"] #manualInvoiceModal .customer-form-fields-card { background: #16243d; }
+
+/* Latar kartu form modal Generate Tagihan Massal: biru muda */
+#generateModal .customer-form-fields-card { background: #eff6ff; }
+:root[data-theme="dark"] #generateModal .customer-form-fields-card { background: #16243d; }

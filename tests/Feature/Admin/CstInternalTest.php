@@ -29,6 +29,16 @@ class CstInternalTest extends TestCase
             ->assertSee('id="cstCreateModal"', false);
     }
 
+    public function test_external_page_reuses_internal_view_with_own_accent(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('admin.cst-external.index'))
+            ->assertOk()
+            ->assertSee('cst-module--external', false)
+            ->assertSee('CUSTOMER SERVICE EXTERNAL')
+            ->assertSee('Andi Saputra');
+    }
+
     public function test_search_and_filters_narrow_the_customer_list(): void
     {
         $this->actingAs($this->admin());

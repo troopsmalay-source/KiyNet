@@ -28,7 +28,13 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // Role mitra tidak punya akses dashboard (butuh laporan.view), jadi
+        // arahkan ke Tagihan & Invoice yang bisa mereka kelola.
+        $fallback = $request->user()?->hasRole('mitra')
+            ? route('admin.billing.index', absolute: false)
+            : route('dashboard', absolute: false);
+
+        return redirect()->intended($fallback);
     }
 
     /**

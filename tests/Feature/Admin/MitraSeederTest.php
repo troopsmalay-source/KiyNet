@@ -22,7 +22,7 @@ class MitraSeederTest extends TestCase
         $this->assertDatabaseCount('langganan', 4);
         $this->assertDatabaseCount('tagihan', 4);
         $this->assertDatabaseCount('tagihan_detail', 4);
-        $this->assertDatabaseCount('pembayaran', 2);
+        $this->assertDatabaseCount('pembayaran', 0);
         $this->assertDatabaseHas('mitra', [
             'kode_mitra' => 'MT-DEMO-004',
             'nama_mitra' => 'Mitra Binjai',

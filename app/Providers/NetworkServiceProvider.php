@@ -6,6 +6,8 @@ use App\Domain\Accounting\Readers\EloquentNetworkAnalyticsReader;
 use App\Domain\Network\Contracts\NetworkAccessGateway;
 use App\Domain\Network\Contracts\NetworkAnalyticsReader;
 use App\Domain\Network\Gateways\NetworkGatewayFactory;
+use App\Domain\Network\RouterOs\RouterOsQueueReader;
+use App\Domain\Network\RouterOs\UnavailableRouterOsQueueReader;
 use App\Domain\Network\Services\NetworkOutboxDispatcher;
 use App\Domain\Network\Services\SubscriptionNetworkSync;
 use Illuminate\Support\ServiceProvider;
@@ -24,5 +26,6 @@ class NetworkServiceProvider extends ServiceProvider
         $this->app->singleton(NetworkAccessGateway::class, fn () => NetworkGatewayFactory::make());
         $this->app->singleton(NetworkAnalyticsReader::class, fn () => new EloquentNetworkAnalyticsReader());
         $this->app->singleton(SubscriptionNetworkSync::class);
+        $this->app->singleton(RouterOsQueueReader::class, fn () => new UnavailableRouterOsQueueReader());
     }
 }

@@ -3,189 +3,253 @@
 @section('page-title', 'Invoice '.$invoice['no_invoice'])
 
 @push('styles')
-<link href="{{ asset('assets/css/billing.css') }}" rel="stylesheet">
 <style>
-    .invoice-paper {
-        max-width: 840px;
+    /* Replika Invoice Retail.pdf — metrik pt mengikuti PDF A4 (595x842pt) */
+    .inv-doc {
+        width: 595pt;
         margin: 0 auto;
-        background: var(--bill-card-bg, #fff);
-        border: 1px solid var(--bill-border, #e4e8f0);
-        border-radius: 12px;
-        padding: 2.5rem;
-        position: relative;
-        overflow: hidden;
-        box-shadow: var(--bill-shadow);
+        background: #fff;
+        color: #000;
+        font-family: "Roboto", "Helvetica Neue", Arial, sans-serif;
+        padding: 26pt 26pt 26pt 40pt;
+        box-shadow: 0 2px 12px rgb(0 0 0 / 12%);
+        font-size: 10.2pt;
     }
+    .inv-page { page-break-after: auto; }
 
-    .invoice-watermark {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%) rotate(-28deg);
-        font-size: 5rem;
-        font-weight: 800;
-        opacity: .08;
-        pointer-events: none;
-        letter-spacing: .2em;
-        white-space: nowrap;
+    /* ===== Halaman 1 ===== */
+    .inv-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .inv-logo { width: 198pt; height: auto; display: block; }
+    .inv-head-right { text-align: right; padding-top: 18pt; }
+    .inv-title { font-size: 18pt; font-weight: 700; line-height: 1; }
+    .inv-no { font-size: 12pt; font-weight: 500; margin-top: 4pt; }
+
+    .inv-company { margin-top: 0; }
+    .inv-flabel { font-weight: 700; }
+    .inv-field { font-size: 10pt; line-height: 12pt; }
+    .inv-field .inv-flabel { font-weight: 700; }
+    .inv-field--address { margin-top: 8pt; }
+    .inv-field--phone { margin-top: 8pt; }
+    .inv-field--email { margin-top: 8pt; }
+
+    .inv-dates { text-align: right; font-size: 10pt; padding-top: 4pt; }
+    .inv-dates .inv-fvalue { font-size: 10pt; font-weight: 500; margin-top: 2pt; line-height: 12pt; }
+    .inv-dates .inv-flabel + .inv-fvalue + .inv-flabel { margin-top: 8pt; }
+
+    .inv-rule { border: none; border-top: 1px solid #000; margin: 10pt 0 0; }
+
+    .inv-parties { display: flex; justify-content: space-between; margin-top: 14pt; }
+    .inv-billto { font-size: 10pt; }
+    .inv-billto .inv-customer-name { font-size: 12pt; font-weight: 700; margin-top: 8pt; }
+    .inv-billto .inv-flabel { font-weight: 700; margin-top: 6pt; }
+    .inv-billto .inv-fvalue { margin-top: 2pt; }
+    .inv-billto .inv-contact-row { display: flex; gap: 30pt; margin-top: 8pt; }
+
+    .inv-summary { text-align: right; padding-top: 8pt; font-size: 12pt; }
+    .inv-summary .inv-slabel { font-size: 12pt; font-weight: 500; margin-top: 8pt; }
+    .inv-summary .inv-slabel:first-child { margin-top: 0; }
+    .inv-summary .inv-svalue { font-size: 12pt; font-weight: 700; margin-top: 2pt; }
+    .inv-summary .inv-slabel--paid { font-size: 12pt; font-weight: 400; margin-top: 8pt; }
+    .inv-summary .inv-svalue--paid { font-size: 12pt; font-weight: 500; }
+
+    .inv-table { width: 100%; border-collapse: collapse; margin-top: 8pt; table-layout: fixed; }
+    .inv-table thead th {
+        background: #eaeaea;
+        border-bottom: 1px solid #e0e0e0;
+        font-size: 9pt;
+        font-weight: 500;
+        padding: 4pt 12pt;
+        text-align: left;
     }
+    .inv-table thead th:last-child { text-align: right; }
+    .inv-table tbody td { padding: 5pt 12pt; vertical-align: top; }
+    .inv-amount-col { width: 109pt; text-align: right; }
+    .inv-item-line { font-size: 10pt; line-height: 13pt; display: block; }
+    .inv-item-amount { font-size: 9pt; font-weight: 500; }
 
-    .invoice-watermark--paid { color: #10b981; }
-    .invoice-watermark--unpaid { color: #ef4444; }
+    .inv-totals { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt; }
+    .inv-totals td { padding: 4pt 12pt 4pt 0; border-top: 1px solid #e0e0e0; }
+    .inv-totals td:first-child { text-align: right; width: 420pt; padding-right: 6pt; }
+    .inv-totals td:last-child { text-align: right; padding-right: 12pt; font-weight: 500; }
+    .inv-totals tr.inv-total-row td { font-weight: 700; }
 
-    .invoice-header img { max-height: 54px; }
-    .invoice-legal { font-size: .75rem; color: #64748b; line-height: 1.5; }
-    .invoice-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600; }
-    .invoice-table th, .invoice-table td { padding: .6rem .5rem; border-bottom: 1px solid #e2e8f0; }
-    .invoice-table thead th { background: #f1f5f9; font-size: .72rem; text-transform: uppercase; color: #475569; }
+    /* ===== Halaman 2 (kini bagian bawah halaman yang sama) ===== */
+    .inv-p2 { display: flex; padding-top: 6pt; }
+    .inv-p2-left { width: 306pt; }
+    .inv-attention { font-size: 9pt; }
+    .inv-attention-note { font-size: 8pt; margin-top: 4pt; }
+    .inv-qr { width: 80pt; height: 80pt; margin: 2pt 0 0 6pt; overflow: hidden; }
+    .inv-qr canvas { width: 100% !important; height: 100% !important; display: block; }
+    .inv-p2-right { font-size: 10pt; padding-top: 5pt; }
+    .inv-p2-right .inv-flabel { margin-top: 4pt; }
 
-    .qr-box {
-        width: 96px;
-        height: 96px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        background: #f8fafc;
-        font-size: .65rem;
-        color: #64748b;
-        text-align: center;
-        padding: .3rem;
-    }
-
-    .audit-log { font-size: .82rem; }
-    .audit-log li { padding: .35rem 0; border-bottom: 1px dashed #e2e8f0; }
+    /* Tombol aksi (warna sama dengan tabel: Detail hijau, Edit biru) */
+    .btn-inv-detail { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn-inv-detail:hover, .btn-inv-detail:focus { background: #15803d; border-color: #15803d; color: #fff; }
+    .btn-inv-print { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn-inv-print:hover, .btn-inv-print:focus { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    :root[data-theme="dark"] .btn-inv-detail { background: #15803d; border-color: #22c55e; }
+    :root[data-theme="dark"] .btn-inv-detail:hover, :root[data-theme="dark"] .btn-inv-detail:focus { background: #166534; border-color: #22c55e; color: #fff; }
+    :root[data-theme="dark"] .btn-inv-print { background: #1d4ed8; border-color: #3b82f6; }
+    :root[data-theme="dark"] .btn-inv-print:hover, :root[data-theme="dark"] .btn-inv-print:focus { background: #1e40af; border-color: #3b82f6; color: #fff; }
 
     @media print {
         body { background: #fff !important; }
-        .app-sidebar, .app-header, .sidebar-backdrop, .no-print { display: none !important; }
+        .app-sidebar, .topbar, .sidebar-backdrop, .no-print { display: none !important; }
         .app-main { margin: 0 !important; padding: 0 !important; }
         .page-content { padding: 0 !important; }
-        .invoice-paper { border: none; box-shadow: none; max-width: 100%; padding: 1rem; }
-        @page { size: A4; margin: 12mm; }
+        .inv-doc { box-shadow: none; margin: 0; }
+        @page { size: A4; margin: 0; }
+    }
+
+    @media (max-width: 700px) {
+        .inv-doc { width: 100%; padding: 14pt; }
+        .inv-parties { flex-direction: column; gap: 18pt; }
     }
 </style>
 @endpush
 
 @section('content')
-<div class="billing-module no-print d-flex gap-2 mb-3">
-    <a href="{{ route('admin.billing.index') }}" class="bill-btn"><i class="bi bi-arrow-left"></i> Kembali</a>
-    <button class="bill-btn bill-btn--primary" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF</button>
+<div class="no-print d-flex gap-2 mb-3">
+    <a href="{{ route('admin.billing.index') }}" class="btn btn-inv-detail"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <button class="btn btn-inv-print" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF</button>
 </div>
 
-<div class="invoice-paper">
-    <div class="invoice-watermark invoice-watermark--{{ $invoice['status'] === 'paid' ? 'paid' : 'unpaid' }}">
-        {{ $invoice['status'] === 'paid' ? 'LUNAS' : 'UNPAID' }}
-    </div>
+@php
+    // Format ribuan memakai koma seperti PDF referensi (165,000).
+    $fmt = fn ($v) => number_format((float) $v, 0, '.', ',');
+    $tanggal = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('d/m/Y') : '-';
+    $paket = $invoice['paket'] ?? '-';
+    $pppoe = $invoice['pppoe_username'] ?: $invoice['no_cst'];
+    $periode = $invoice['periode']
+        ? \Carbon\Carbon::parse($invoice['periode'].'-01')->format('d/m/Y').' - '.\Carbon\Carbon::parse($invoice['periode'].'-01')->endOfMonth()->format('d/m/Y')
+        : '-';
+@endphp
 
-    <div class="invoice-header d-flex justify-content-between align-items-start mb-4">
-        <div>
-            <img src="{{ asset('assets/images/kinet-logo.svg') }}" alt="kiynet" onerror="this.style.display='none'">
-            <div class="invoice-legal mt-2">
-                PT Kreasi Indokarya Network<br>
-                Jl. Merdeka No. 88, Kota<br>
-                Telp: 061-1234-5678 &middot; support@kiynet.id
+<div class="inv-doc">
+    {{-- ===== HALAMAN 1 ===== --}}
+    <div class="inv-page">
+        <div class="inv-head">
+            <img class="inv-logo" src="{{ asset('assets/images/kinet-logo.svg') }}" alt="KiyNet">
+            <div class="inv-head-right">
+                <div class="inv-title">INVOICE</div>
+                <div class="inv-no">No: {{ $invoice['no_invoice'] }}</div>
             </div>
         </div>
-        <div class="text-end">
-            <div class="fs-4 fw-bold">INVOICE</div>
-            <div class="font-monospace">{{ $invoice['no_invoice'] }}</div>
-            <span class="bill-badge bill-badge--{{ $invoice['status'] }} mt-1">{{ $statusLabel }}</span>
-        </div>
-    </div>
 
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <div class="invoice-label">Ditagihkan kepada</div>
-            <div class="fw-semibold fs-5">{{ $invoice['nama'] }}</div>
-            <div class="small text-muted">{{ $invoice['no_cst'] }}</div>
-            <div class="small text-muted"><i class="bi bi-whatsapp"></i> {{ $invoice['no_hp'] }}</div>
-        </div>
-        <div class="col-md-6">
-            <div class="row">
-                <div class="col-6">
-                    <div class="invoice-label">Tanggal Terbit</div>
-                    <div>{{ \Carbon\Carbon::parse($invoice['tanggal_terbit'])->translatedFormat('d F Y') }}</div>
-                    <div class="invoice-label mt-2">Jatuh Tempo</div>
-                    <div>{{ \Carbon\Carbon::parse($invoice['tanggal_jatuh_tempo'])->translatedFormat('d F Y') }}</div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div class="inv-company">
+                <div class="inv-field inv-field--address">
+                    <div class="inv-flabel">Address</div>
+                    <div>Jl.Perwira II Gg.Sehati No.111</div>
+                    <div>Kota Medan - Indonesia 20239</div>
                 </div>
-                <div class="col-6">
-                    <div class="invoice-label">Rute Layanan</div>
-                    <div class="small">
-                        <i class="bi bi-router"></i> {{ $invoice['router'] ?? '-' }}<br>
-                        PPPoE: <code>{{ $invoice['pppoe_username'] ?? '-' }}</code><br>
-                        {{ $invoice['wilayah'] ?? '-' }} &middot; {{ $invoice['odp'] ?? '-' }}
+                <div class="inv-field inv-field--phone">
+                    <div class="inv-flabel">Phone</div>
+                    <div>6289508845005</div>
+                </div>
+                <div class="inv-field inv-field--email">
+                    <div class="inv-flabel">Email</div>
+                    <div>kreasiindokaryanetwork@gmail.com</div>
+                </div>
+            </div>
+            <div class="inv-dates">
+                <div class="inv-flabel">Invoice Date</div>
+                <div class="inv-fvalue">{{ $tanggal($invoice['tanggal_terbit']) }}</div>
+                <div class="inv-flabel" style="margin-top: 10pt;">Due Date</div>
+                <div class="inv-fvalue">{{ $tanggal($invoice['tanggal_jatuh_tempo']) }}</div>
+            </div>
+        </div>
+
+        <hr class="inv-rule">
+
+        <div class="inv-parties">
+            <div class="inv-billto">
+                <div>Bill To :</div>
+                <div class="inv-customer-name">{{ $invoice['nama'] }}</div>
+                <div class="inv-flabel">Address</div>
+                <div class="inv-fvalue">{{ $invoice['alamat_pasang'] ?? '-' }}</div>
+                <div class="inv-contact-row">
+                    <div>
+                        <div class="inv-flabel">Phone</div>
+                        <div class="inv-fvalue">{{ $invoice['no_hp'] ?: '-' }}</div>
+                    </div>
+                    <div>
+                        <div class="inv-flabel">Email</div>
+                        <div class="inv-fvalue">{{ $invoice['email'] ?? '-' }}</div>
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <table class="table invoice-table mb-4">
-        <thead>
-            <tr><th>#</th><th>Deskripsi</th><th class="text-center">Qty</th><th class="text-end">Harga</th></tr>
-        </thead>
-        <tbody>
-            @foreach ($invoice['items'] as $item)
-                <tr>
-                    <td>{{ $loop->iteration }}</td>
-                    <td>{{ $item['nama'] }}</td>
-                    <td class="text-center">{{ $item['qty'] }}</td>
-                    <td class="text-end">Rp {{ number_format($item['harga'], 0, ',', '.') }}</td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-
-    <div class="row justify-content-between">
-        <div class="col-md-5">
-            <div class="qr-box mb-2">
-                <i class="bi bi-qr-code fs-1"></i><br>Verifikasi keaslian invoice
+            <div class="inv-summary">
+                <div class="inv-slabel">Total (Rp)</div>
+                <div class="inv-svalue">{{ $fmt($invoice['total']) }}</div>
+                <div class="inv-slabel">Status</div>
+                <div class="inv-svalue">{{ $statusLabel }}</div>
+                <div class="inv-slabel inv-slabel--paid">Paid Date</div>
+                <div class="inv-svalue inv-svalue--paid">{{ $invoice['status'] === 'paid' ? $tanggal($invoice['tanggal_bayar']) : '-' }}</div>
             </div>
-            <div class="small text-muted">Scan untuk verifikasi: <code class="small">{{ $qr_payload }}</code></div>
         </div>
-        <div class="col-md-6">
-            <table class="table table-sm">
-                <tbody>
-                    <tr><td>Subtotal</td><td class="text-end">Rp {{ number_format($invoice['subtotal'], 0, ',', '.') }}</td></tr>
-                    @if ($invoice['diskon'] > 0)
-                        <tr><td>Diskon / Prorata</td><td class="text-end">- Rp {{ number_format($invoice['diskon'], 0, ',', '.') }}</td></tr>
-                    @endif
-                    @if ($invoice['biaya_admin'] > 0)
-                        <tr><td>Biaya Admin</td><td class="text-end">Rp {{ number_format($invoice['biaya_admin'], 0, ',', '.') }}</td></tr>
-                    @endif
-                    @if ($invoice['ppn'] > 0)
-                        <tr><td>PPN 11%</td><td class="text-end">Rp {{ number_format($invoice['ppn'], 0, ',', '.') }}</td></tr>
-                    @endif
-                    <tr class="fs-5 fw-bold">
-                        <td>Total</td>
-                        <td class="text-end">Rp {{ number_format($invoice['total'], 0, ',', '.') }}</td>
+
+        <table class="inv-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th class="inv-amount-col">Amount (Rp)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($invoice['items'] as $item)
+                    <tr>
+                        <td>
+                            <span class="inv-item-line">Internet : {{ $pppoe }} - {{ $paket }}</span>
+                            <span class="inv-item-line">Subscribe: {{ $periode }}</span>
+                        </td>
+                        <td class="inv-amount-col"><span class="inv-item-amount">{{ $fmt($item['harga'] * $item['qty']) }}</span></td>
                     </tr>
-                    @if ($invoice['status'] === 'paid')
-                        <tr><td>Dibayar via</td><td class="text-end">{{ ucfirst($invoice['metode_pembayaran']) }} &middot; {{ \Carbon\Carbon::parse($invoice['tanggal_bayar'])->translatedFormat('d M Y') }}</td></tr>
-                    @endif
-                </tbody>
-            </table>
-        </div>
+                @empty
+                    <tr>
+                        <td><span class="inv-item-line">Tidak ada item tagihan</span></td>
+                        <td class="inv-amount-col"><span class="inv-item-amount">0</span></td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+
+        <table class="inv-totals">
+            <tr>
+                <td>Sub Total</td>
+                <td>{{ $fmt($invoice['subtotal']) }}</td>
+            </tr>
+            <tr>
+                <td>PPN</td>
+                <td>{{ $fmt($invoice['ppn']) }}</td>
+            </tr>
+            <tr>
+                <td>Discount</td>
+                <td>{{ $fmt($invoice['diskon']) }}</td>
+            </tr>
+            <tr class="inv-total-row">
+                <td>Total</td>
+                <td>{{ $fmt($invoice['total']) }}</td>
+            </tr>
+        </table>
     </div>
 
-    @if (filled($invoice['audit_log'] ?? null))
-        <hr>
-        <div class="invoice-label mb-2">Riwayat / Audit Log</div>
-        <ul class="list-unstyled audit-log mb-0">
-            @foreach (array_reverse($invoice['audit_log']) as $log)
-                <li>
-                    <span class="font-monospace small text-muted">{{ $log['waktu'] }}</span>
-                    <strong class="mx-2">{{ $log['aksi'] }}</strong>
-                    <span>{{ $log['catatan'] }}</span>
-                </li>
-            @endforeach
-        </ul>
-    @endif
-
-    <div class="text-center invoice-legal mt-4">
-        Invoice ini sah dan diproses oleh sistem kiynet eBilling. Terima kasih atas kepercayaan Anda.
+    {{-- ===== HALAMAN 2 ===== --}}
+    <div class="inv-page">
+        <div class="inv-p2">
+            <div class="inv-p2-left">
+                <div class="inv-attention">ATTENTION</div>
+                <div class="inv-attention-note">This invoice is issued every month, please pay on time</div>
+                <div class="inv-qr">
+                    <canvas data-qr-value="{{ $qr_payload }}"></canvas>
+                </div>
+            </div>
+            <div class="inv-p2-right">
+                <div>PT KREASI INDOKARYA NETWORK</div>
+                <div class="inv-flabel">Finance</div>
+            </div>
+        </div>
     </div>
 </div>
 @endsection

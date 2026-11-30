@@ -1,17 +1,22 @@
 @extends('layouts.kinet')
 
-@section('page-title', 'CST Internal')
+@php
+    $isExternal = request()->routeIs('admin.cst-external.*');
+    $moduleLabel = $isExternal ? 'CST External' : 'CST Internal';
+@endphp
+
+@section('page-title', $moduleLabel)
 
 @push('styles')
-    <link href="{{ asset('assets/css/cst-internal.css') }}?v=5" rel="stylesheet">
+    <link href="{{ asset('assets/css/cst-internal.css') }}?v=10" rel="stylesheet">
 @endpush
 
 @section('content')
-    <div class="dashboard-page cst-module">
+    <div class="dashboard-page cst-module {{ $isExternal ? 'cst-module--external' : '' }}">
         <nav class="dashboard-breadcrumb" aria-label="Breadcrumb">
             <a href="{{ route('admin.dashboard') }}">Dashboard</a>
             <i class="bi bi-chevron-right" aria-hidden="true"></i>
-            <span aria-current="page">CST Internal</span>
+            <span aria-current="page">{{ $moduleLabel }}</span>
         </nav>
 
         <x-cst-internal.toolbar
@@ -22,9 +27,9 @@
             :routers="$routers"
             :total="$total"
             :filtered="$paginator->total()"
-        />
-
-        <x-cst-internal.customer-table :customers="$customers" :paginator="$paginator" :per-page="$perPage" :sort="$sort" :direction="$direction" />
+        >
+            <x-cst-internal.customer-table :customers="$customers" :paginator="$paginator" :per-page="$perPage" :sort="$sort" :direction="$direction" />
+        </x-cst-internal.toolbar>
     </div>
 
     <x-cst-internal.customer-modal :wilayahs="$wilayahs" :pakets="$pakets" :routers="$routers" />

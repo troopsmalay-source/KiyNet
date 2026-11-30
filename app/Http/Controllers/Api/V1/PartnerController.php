@@ -31,7 +31,7 @@ class PartnerController extends Controller
             $query->whereKey($user->mitra_id ?? 0);
         }
 
-        if (in_array($request->input('status'), ['aktif', 'nonaktif'], true)) {
+        if (in_array($request->input('status'), ['pending', 'aktif', 'suspended', 'nonaktif'], true)) {
             $query->where('status', $request->input('status'));
         }
 

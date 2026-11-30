@@ -5,7 +5,9 @@ namespace Tests\Feature\Api;
 use App\Models\Langganan;
 use App\Models\Mitra;
 use App\Models\PaketInternet;
+use App\Models\PaymentGateway;
 use App\Models\Pelanggan;
+use App\Models\Pembayaran;
 use App\Models\Tagihan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -151,6 +153,51 @@ class Phase2BillingPaymentTest extends TestCase
                 'method' => 'qris',
                 'amount_idr' => 200000,
             ])->assertStatus(422);
+    }
+
+    public function test_payment_intent_keeps_chosen_channel_after_operator_changes_it(): void
+    {
+        $qris = PaymentGateway::create([
+            'provider' => 'midtrans',
+            'nama_kanal' => 'Midtrans QRIS',
+            'konfigurasi' => ['methods' => ['qris']],
+            'is_active' => true,
+        ]);
+
+        $invoice = $this->makeInvoice();
+
+        $intent = $this->actingAs($this->partnerUser)
+            ->withHeader('Idempotency-Key', 'pay-key-channel-1')
+            ->postJson("/api/v1/invoices/{$invoice->id}/payment-intents", ['method' => 'qris'])
+            ->assertStatus(201)
+            ->json('data');
+
+        $pending = Pembayaran::findOrFail($intent['id']);
+        $this->assertSame('pending', $pending->status);
+        $this->assertSame($qris->id, $pending->payment_gateway_id);
+
+        // Operator memindahkan QRIS ke kanal lain dan menonaktifkan kanal lama.
+        $qris->update([
+            'is_active' => false,
+            'konfigurasi' => ['methods' => ['virtual_account']],
+        ]);
+
+        $replacement = PaymentGateway::create([
+            'provider' => 'midtrans',
+            'nama_kanal' => 'Midtrans QRIS Baru',
+            'konfigurasi' => ['methods' => ['qris']],
+            'is_active' => true,
+        ]);
+
+        $next = $this->actingAs($this->partnerUser)
+            ->withHeader('Idempotency-Key', 'pay-key-channel-2')
+            ->postJson("/api/v1/invoices/{$invoice->id}/payment-intents", ['method' => 'qris'])
+            ->assertStatus(201)
+            ->json('data');
+
+        $this->assertSame($replacement->id, Pembayaran::findOrFail($next['id'])->payment_gateway_id);
+        $this->assertSame($qris->id, $pending->fresh()->payment_gateway_id);
+        $this->assertSame('pending', $pending->fresh()->status);
     }
 
     public function test_signed_webhook_verifies_replay_and_amount(): void

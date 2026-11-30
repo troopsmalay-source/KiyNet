@@ -3,29 +3,45 @@
 namespace App\Domain\Network\Services;
 
 use App\Domain\Network\Dto\TrustedScope;
+use App\Domain\Network\Support\NetworkPermissions;
 use App\Models\User;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
- * Temporary authorization bridge built on the legacy role column.
+ * Authorization bridge for the network module.
  *
- * Agent A's permission catalog replaces the role-name lists with the
- * network.device, network.usage and network.session permissions, but tenant
- * scope must always be derived from the authenticated user (never HTTP input).
+ * Decisions are made on granular permissions from the Agent A catalog
+ * (`network.device.view`, `network.usage.view`, ...); roles only supply the
+ * permissions through `network.permissions.roles`. Tenant scope is always
+ * derived from the authenticated user, never from HTTP input.
  */
 final class NetworkAuthorizer
 {
+    private readonly NetworkPermissions $permissions;
+
+    public function __construct(?NetworkPermissions $permissions = null)
+    {
+        $this->permissions = $permissions ?? NetworkPermissions::fromConfig();
+    }
+
+    public function permissions(): NetworkPermissions
+    {
+        return $this->permissions;
+    }
+
     public function scopeFor(User $user): TrustedScope
     {
         if (! $user->is_active) {
             throw new AccessDeniedHttpException('Akun tidak aktif.');
         }
 
-        if ($user->hasRole((array) config('network.central_roles', []))) {
-            return TrustedScope::central();
+        foreach ($this->permissions->centralPermissions() as $permission) {
+            if ($this->permissions->allows($user, $permission)) {
+                return TrustedScope::central();
+            }
         }
 
-        if ($user->hasRole((array) config('network.partner_roles', [])) && $user->mitra_id !== null) {
+        if ($this->permissions->allows($user, NetworkPermissions::USAGE_VIEW) && $user->mitra_id !== null) {
             return TrustedScope::partner((int) $user->mitra_id);
         }
 
@@ -33,13 +49,22 @@ final class NetworkAuthorizer
     }
 
     /**
-     * Partner roles must never execute network writes.
+     * Central-only actions require an explicit central permission.
      */
-    public function assertCentral(User $user): TrustedScope
+    public function assertCentral(User $user, string $permission = NetworkPermissions::DEVICE_MANAGE): TrustedScope
     {
+        $this->permissions->assert($user, $permission);
+
         $scope = $this->scopeFor($user);
         $scope->assertCentral();
 
         return $scope;
+    }
+
+    public function assertCan(User $user, string $permission): TrustedScope
+    {
+        $this->permissions->assert($user, $permission);
+
+        return $this->scopeFor($user);
     }
 }

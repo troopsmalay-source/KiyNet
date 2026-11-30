@@ -15,17 +15,18 @@
 @endphp
 
 <section class="dash-section" aria-labelledby="network-heading">
-    <header class="dash-section-head">
-        <div>
-            <h2 id="network-heading">Kesehatan jaringan &amp; gateway MikroTik</h2>
-            <p>Status konektivitas router, beban CPU, dan latensi API gateway.</p>
-        </div>
-        <a class="dash-link" href="{{ route('admin.development', 'mikrotik') }}">
-            Integrasi MikroTik <i class="bi bi-arrow-right" aria-hidden="true"></i>
-        </a>
-    </header>
+    <div class="dash-panel dash-panel-network">
+        <header class="dash-section-head">
+            <div>
+                <h2 id="network-heading">Kesehatan jaringan &amp; gateway MikroTik</h2>
+                <p>Status konektivitas router, beban CPU, dan latensi API gateway.</p>
+            </div>
+            <a class="dash-link" href="{{ route('admin.development', 'mikrotik') }}">
+                Integrasi MikroTik <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </header>
 
-    <div class="dash-metric-grid">
+        <div class="dash-metric-grid">
         <div class="dash-metric">
             <span>Total Router</span>
             <strong>{{ number_format($network['totalRouter'], 0, ',', '.') }}</strong>
@@ -46,7 +47,7 @@
             <span><i class="bi bi-stopwatch" aria-hidden="true"></i> Rata-rata Ping</span>
             <strong>{{ $network['avgLatencyMs'] }} ms</strong>
         </div>
-    </div>
+        </div>
 
     <article class="dash-card">
         <div class="dash-card-head">
@@ -97,6 +98,7 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
-    </article>
+            </div>
+        </article>
+    </div>
 </section>
